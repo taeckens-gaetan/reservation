@@ -802,7 +802,7 @@ function viewBook(){
    <form onsubmit="submitBooking(event)">
      <label>Prénom et nom *</label><input required autocomplete="name" value="${esc(f.nom)}" oninput="S.form.nom=this.value">
      <label>Téléphone portable *</label><input required type="tel" autocomplete="tel" value="${esc(f.tel)}" oninput="S.form.tel=this.value" placeholder="06 12 34 56 78">
-     <label>E-mail (pour la confirmation)</label><input type="email" autocomplete="email" value="${esc(f.email)}" oninput="S.form.email=this.value">
+     <label>E-mail (facultatif : l'envoi de la confirmation par e-mail arrive bientôt)</label><input type="email" autocomplete="email" value="${esc(f.email)}" oninput="S.form.email=this.value">
      <label>Une précision pour ${esc(staffById(s.s).nom)} ?</label><textarea oninput="S.form.note=this.value" placeholder="Ex. : cheveux très épais, allergie à un produit, photo d'inspiration à montrer…">${esc(f.note)}</textarea>
      <label class="chk" style="border:0"><input type="checkbox" ${f.rappel?"checked":""} onchange="S.form.rappel=this.checked"><span class="grow small">Je souhaite un rappel par SMS (service bientôt disponible : pensez à noter votre rendez-vous)</span></label>
      <p class="small muted">Pas de compte, pas d'application à installer, pas de code SMS. Annulation gratuite jusqu'à ${CONFIG.delaiAnnulationH} h avant. Vos données servent uniquement à la gestion de vos rendez-vous.</p>
