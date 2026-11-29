@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soizic Coiffure &amp; Esthétique — Réservation</title>
+<link rel="apple-touch-icon" href="logo-carre.png">
+<link rel="icon" href="logo-carre.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7f7; --card:#ffffff; --ink:#111111; --muted:#6b6b6b; --line:#e4e4e4;
+  --accent:#111111; --accent-2:#111111; --ok:#111111; --warn:#b3261e; --soft:#efefef;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Calibri,Carlito,"Segoe UI",sans-serif;font-size:16px;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;margin:0;line-height:1.1}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 96px}
+header.top{padding:18px 0 0;text-align:center;background:#fff;color:#111}
+header.top > .metiers, header.top > .sub{padding:0 16px}
+header.top .status:empty{display:none}
+header.top .band{background:#111;color:#fff;margin-top:14px;padding:10px 16px 12px}
+header.top .band .park{color:#cfcfcf}
+header.top .band .stars, header.top .band .stars a{color:#fff !important}
+header.top .band .stars .muted{color:#cfcfcf}
+header.top h1{font-size:32px;letter-spacing:.5px}
+header.top .logo{width:96px;height:96px;display:block;margin:0 auto}
+header.top .metiers{font-weight:700;letter-spacing:3px;font-size:17px;margin-top:6px}
+header.top a.tel{color:#111;font-weight:700;text-decoration:none}
+header.top .sub{color:#111;font-size:14px;margin-top:6px}
+header.top .park{color:var(--muted);font-size:12px;margin-top:4px}
+.stars{color:#111;font-size:14px;margin-top:8px}
+.stars .muted{color:var(--muted)}
+.gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0 4px;padding-bottom:4px}
+.avatar{width:72px;height:72px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",serif;font-size:34px;font-weight:700;flex:0 0 auto;object-fit:cover}
+.team h3{font-size:26px}
+.spec{margin:6px 0 10px;padding-left:18px}
+.spec li{margin:3px 0}
+.starpick{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.starpick button{border:0;background:none;font-size:40px;color:#d0d0d0;cursor:pointer;padding:0 2px}
+.starpick button.on{color:#111}
+.reply{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.avis-zone .card{background:var(--bg);margin:8px 0;padding:12px}
+.marque-logo{display:block;height:120px;width:auto;max-width:70%;object-fit:contain;border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.15);margin:12px auto 4px;object-fit:contain}
+.reels{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.reel{flex:0 0 46%;max-width:200px;margin:0;position:relative;scroll-snap-align:start}
+.reel video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#111;display:block;cursor:pointer}
+.reel-son{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;pointer-events:none}
+.reel figcaption{position:absolute;left:8px;bottom:8px;right:8px;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.univers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
+.hero-univ{position:relative;margin:0 0 14px;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.hero-univ>img{display:block;width:100%;height:210px;object-fit:cover}
+.hero-univ figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;font-weight:600}
+.hero-univ figcaption img{width:40px;height:40px;border-radius:50%;background:#fff;object-fit:contain;padding:2px}
+.hero-univ.ba{border:2px solid #d9bcb1}
+.univers button{border:2px solid #111;background:#111;color:#fff;border-radius:14px;padding:12px 8px;cursor:pointer;text-align:center}
+.univers button b{display:block;font-size:15px}
+.univers button span{display:block;font-size:12px;color:#cfcfcf;margin-top:2px}
+.univers button.on{background:#fff;color:#111}
+.univers button.on span{color:var(--muted)}
+.univers button.on b::before{content:"✓ "}
+.card.combo{background:linear-gradient(135deg,#f8efeb 0%,#f1e1dc 100%) !important;color:#4a3328 !important;border:1.5px solid #a07050 !important}
+.card.combo .chk{border-bottom-color:#e2cbc4;color:#4a3328}
+.card.combo .muted{color:#8f7a70 !important}
+.card.combo input[type=radio]{accent-color:#a07050}
+.card.combo .combo-titre{font-family:"Cormorant Garamond",serif;font-size:22px;font-weight:700;color:#8a5a3c}
+.card.combo .chk b{color:#8a5a3c}
+.combo-head{display:flex;align-items:center;gap:10px}
+.combo-head img{width:54px;height:auto;border-radius:8px;flex:0 0 auto}
+.synth{background:#111;color:#fff;border-radius:12px;padding:12px 14px;margin-top:14px}
+.synth .small{color:#cfcfcf}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#fff;color:#111;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.chip b{margin-left:2px;color:var(--muted)}
+.ba{--accent:#a07050;--ink:#8a5a3c;--soft:#f1e1dc;--line:#e6d2cb}
+#app.ba h2,.card.ba h3{color:#8a5a3c}
+.card.ba{background:linear-gradient(135deg,#fbf4f1 0%,#f3e4df 100%);border-color:#d9bcb1}
+#app.ba .card{border-color:#e6d2cb}
+#app.ba .recap{background:#f6ebe7}
+.ba .synth{background:#8a5a3c}
+.ba .synth .small{color:#f1e1dc}
+.ba .chip{background:#fbf4f1;color:#8a5a3c}
+details.group.ba > summary{background:#f1e1dc;color:#8a5a3c}
+details.group.ba .btn{background:#8a5a3c}
+.univers button.ba{background:#a07050;border-color:#a07050}
+.univers button.ba span{color:#f6e6df}
+.univers button.ba.on{background:#f8efeb;color:#8a5a3c}
+.univers button.ba.on span{color:#a07050}
+.appt.ba{border-left-color:#a07050;background:#fbf5f2}
+#app.ba .kpi{background:#fbf4f1;border-color:#e6d2cb}
+#app.ba .kpi b{color:#8a5a3c}
+#app.ba .seg{background:#f1e1dc}
+#app.ba .seg button.on{color:#8a5a3c}
+#app.ba .banner{background:#f6ebe7 !important;border-color:#e6d2cb !important;color:#8a5a3c !important}
+.ba-logo{display:block;height:46px;width:auto;border-radius:6px;margin-bottom:6px}
+.card.sz{background:linear-gradient(135deg,#4a4a4a 0%,#111 100%);border:1.5px solid #111;color:#fff}
+.card.sz h3,.card.sz b,.card.sz .n{color:#fff}
+.card.sz .muted,.card.sz .small{color:#d6d6d6 !important}
+.card.sz a{color:#fff}
+.card.sz .btn{background:#fff;color:#111}
+.card.sz .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+.card.sz details.group > summary{background:rgba(255,255,255,.14);color:#fff}
+.card.sz details.group > summary .cnt{color:#d6d6d6}
+.card.sz .chk{color:#fff;border-bottom-color:#555}
+.card.sz .avatar{background:#fff;color:#111}
+.card.sz .synth{background:#000;border:1px solid #555}
+.card.sz .avis-zone .card{color:#111}
+.card.sz .avis-zone .card b{color:#111}
+.card.sz .avis-zone .card .small,.card.sz .avis-zone .card .muted{color:var(--muted) !important}
+#app.sz .recap{background:linear-gradient(135deg,#4a4a4a 0%,#111 100%);color:#fff}
+#app.sz .recap .muted{color:#d6d6d6}
+#app.sz .recap a{color:#fff}
+details.group.sz > summary{background:linear-gradient(135deg,#4a4a4a 0%,#111 100%);color:#fff}
+details.group.sz > summary .cnt{color:#d6d6d6}
+.back{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer;margin:6px 0 10px}
+.foot{text-align:center;padding:4px 16px 110px}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;cursor:pointer}
+.lastmin{border:2px solid #111;background:#fff}
+.lm-row{padding:8px 0;border-top:1px solid var(--line)}
+.wait{background:var(--bg)}
+.chips-sel{display:flex;flex-wrap:wrap;gap:6px}
+.chips-sel button{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer;text-transform:capitalize}
+.chips-sel button.on{background:var(--ink);color:#fff}
+.callcard.sms{margin-top:-6px;background:#111;color:#fff}
+.sms-logo{width:38px;height:38px;object-fit:contain;border-radius:6px;flex:0 0 auto;background:#fff}
+.callcard.sms-ba{background:linear-gradient(135deg,#fbf4f1 0%,#ecd8d1 100%);color:#8a5a3c;border:1.5px solid #a07050}
+.callcard.sms-ba .small{color:#a07050}
+.callcard.sms-ba .go{background:#8a5a3c;color:#fff}
+.pose{margin-top:6px;font-size:13px;background:var(--soft);border-radius:8px;padding:6px 8px}
+.wk-day{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.wk-day.off{display:flex;justify-content:space-between;cursor:default;opacity:.6}
+.wk-bar{height:6px;background:var(--soft);border-radius:4px;margin:6px 0 2px;overflow:hidden}
+.wk-bar span{display:block;height:6px;background:var(--ink);border-radius:4px}
+.wk-rdv{display:flex;gap:10px;font-size:14px;padding:4px 0 4px 8px;border-left:3px solid #111;margin-top:4px}
+.wk-rdv.ba{border-left-color:#a07050}
+.wk-rdv span:first-child{font-weight:700;min-width:44px}
+.callcard{display:flex;align-items:center;gap:14px;background:#111;color:#fff;border-radius:14px;padding:12px 16px;margin:14px 0;text-decoration:none}
+.callcard .ico{font-size:26px;line-height:1}
+.callcard b{font-size:21px;letter-spacing:1px}
+.callcard .small{color:#cfcfcf}
+.callcard .go{margin-left:auto;background:#fff;color:#111;border-radius:999px;padding:8px 14px;font-weight:700}
+.gallery figure{flex:0 0 auto;margin:0;scroll-snap-align:start;position:relative}
+.gallery img{height:240px;width:auto;max-width:88vw;object-fit:cover;border-radius:12px;display:block}
+.gallery figcaption{position:absolute;left:8px;bottom:8px;background:rgba(17,17,17,.75);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.banner{background:#f1f1f1 !important;border-color:#dcdcdc !important;color:#333 !important}
+nav.tabs{position:sticky;top:0;z-index:5;background:rgba(247,247,247,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px}
+nav.tabs a{flex:1;max-width:150px;text-align:center;padding:9px 4px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:700;font-size:13px;white-space:nowrap}
+nav.tabs a.on{background:var(--ink);color:#fff}
+.banner{background:#fff3d6;border:1px solid #ecd59a;color:#6b5420;border-radius:10px;padding:8px 12px;font-size:13px;margin:14px 0}
+.status{font-size:13px;color:var(--warn);text-align:center;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0}
+.steps{display:flex;gap:6px;margin:16px 0 4px}
+.steps span{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.steps span.on{background:var(--accent)}
+.steplabel{font-size:13px;color:var(--muted);margin-bottom:6px}
+h2{font-size:26px;margin:6px 0 10px}
+h3{font-size:20px}
+.group{margin:10px 0}
+.group > summary{list-style:none;cursor:pointer;padding:12px 14px;background:var(--soft);border-radius:10px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.group > summary::-webkit-details-marker{display:none}
+.group > summary .cnt{color:var(--muted);font-weight:400;font-size:13px}
+.svc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 6px;border-bottom:1px solid var(--line)}
+.svc:last-child{border-bottom:0}
+.svc .n{font-weight:700}
+.svc .m{color:var(--muted);font-size:13px}
+.svc .p{font-weight:700;white-space:nowrap}
+.btn{border:0;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff}
+.btn.sm{padding:7px 13px;font-size:14px}
+.btn.ghost{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+.btn.accent{background:var(--accent)}
+.btn.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:700;color:var(--muted)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.day{flex:0 0 62px;scroll-snap-align:start;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer}
+.day .d1{font-size:12px;color:var(--muted);text-transform:capitalize}
+.day .d2{font-size:22px;font-weight:700}
+.day .d3{font-size:11px;color:var(--muted)}
+.day.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.day.on .d1,.day.on .d3{color:#e9dccb}
+.day.off{opacity:.35;cursor:default}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.slot{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 0;text-align:center;font-weight:700;cursor:pointer}
+.slot.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.period{font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-weight:700}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:20px;height:20px;flex:0 0 auto}
+.chk .grow{flex:1}
+.recap{background:var(--soft);border-radius:12px;padding:12px 14px}
+.recap .l{display:flex;justify-content:space-between;padding:3px 0}
+.recap .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;z-index:6}
+.bar .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar .info{font-size:14px}
+.bar .info b{font-size:17px}
+.ok-ico{width:58px;height:58px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:4px auto 10px}
+.code{font-family:"Cormorant Garamond",serif;font-size:34px;letter-spacing:6px;text-align:center;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.center{text-align:center}
+.err{color:var(--warn);font-size:14px;margin-top:8px}
+
+/* ---- Planning (vue Jour, type agenda) ---- */
+.wkstrip{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:6px 0 4px}
+.wkstrip .wd{font-size:12px;color:#888;text-transform:uppercase;letter-spacing:.03em}
+.wkstrip .wn{width:40px;height:40px;line-height:40px;border-radius:50%;margin:4px auto 0;font-size:19px;cursor:pointer}
+.wkstrip .wn.today{color:#d0263a;font-weight:700}
+.wkstrip .wn.on{background:var(--accent);color:#fff}
+.wkstrip .wn.today.on{background:#fbe3e6;color:#d0263a}
+.wkstrip .wn.ferme{color:#c9c9c9}
+.pg{border-top:1px solid #e3e3e3;margin-top:6px;position:relative}
+.pg-head{display:flex;position:sticky;top:var(--navh,52px);background:#fff;z-index:3;border-bottom:1px solid #eee;padding:8px 0}
+.pg-gut{width:44px;flex:none}
+.pg-ch{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:0 4px}
+.pg-ch img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;border:1px solid #eee;background:#fff}
+.pg-ch b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-ch span{font-size:12px;color:#888}
+.pg-body{display:flex;position:relative;margin-top:10px}
+.pg-labels{width:44px;flex:none;position:relative}
+.pg-labels div{position:absolute;right:6px;font-size:11px;color:#999;transform:translateY(-50%)}
+.pg-labels div.h{color:#555;font-size:12px}
+.pg-col{flex:1;position:relative;border-left:1px solid #eee;cursor:pointer;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,#f0f0f0 21px,#f0f0f0 22px);}
+.pg-hour{position:absolute;left:0;right:0;border-top:1px solid #e2e2e2;pointer-events:none}
+.pg-off{position:absolute;left:2px;right:2px;border-radius:6px;cursor:default;
+  background:repeating-linear-gradient(135deg,#f4f4f4 0,#f4f4f4 6px,#e6e6e6 6px,#e6e6e6 8px);border:1px solid #e8e8e8}
+.pg-off span{position:absolute;top:4px;left:6px;font-size:11px;color:#777;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}
+.pg-ev{position:absolute;border-radius:7px;padding:3px 6px;overflow:hidden;cursor:pointer;box-sizing:border-box;border-left:4px solid rgba(0,0,0,.25);font-size:12px;line-height:1.25;z-index:2}
+.pg-ev .tt{font-weight:700}
+.pg-ev .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pg-ev .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-ev .ps{display:block;font-size:10.5px;font-weight:600;opacity:.85}
+.pg-ev .pose{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0,rgba(255,255,255,.55) 5px,transparent 5px,transparent 10px);
+  border-top:1px dashed rgba(0,0,0,.25);border-bottom:1px dashed rgba(0,0,0,.25);font-size:10px;padding:1px 4px;font-weight:600;margin:0;border-radius:0}
+.ev-femme{background:#e7aecb;color:#4a1430;border-left-color:#c2577f}
+.ev-homme{background:#aab2e2;color:#1d2557;border-left-color:#5964b0}
+.ev-enfant{background:#f5dc96;color:#4f3a06;border-left-color:#c99a1e}
+.ev-meches{background:#f6c39c;color:#552a0a;border-left-color:#cf7a3d}
+.ev-lissage{background:#a9ddd1;color:#0d4337;border-left-color:#3c9b85}
+.ev-ceremonie{background:#d2b6ea;color:#38195a;border-left-color:#8a5cc0}
+.ev-esthe{background:#f2d8ce;color:#6b3f27;border-left-color:#a07050}
+.ev-ongles{background:#d4e8f8;color:#123b5c;border-left-color:#4b8cc4}
+.pg-now{position:absolute;left:0;right:0;border-top:2px solid #d0263a;z-index:4;pointer-events:none}
+.pg-now:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:#d0263a}
+.fab{position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;background:#111;color:#fff;font-size:32px;line-height:56px;text-align:center;border:none;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:20;cursor:pointer}
+.pg-leg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;font-size:11px}
+.pg-leg span{padding:2px 7px;border-radius:10px}
+.appt{border-left:4px solid var(--accent);background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0}
+.appt.block{border-left-color:var(--muted);background:repeating-linear-gradient(45deg,#fff,#fff 8px,#f4ede2 8px,#f4ede2 16px)}
+.appt.cx{opacity:.5;border-left-color:#ccc}
+.appt .t{font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px}
+.kpi span{font-size:12px;color:var(--muted)}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mhead div{text-align:center;font-size:12px;color:#888;text-transform:uppercase}
+.mc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;border-radius:12px;cursor:pointer;background:#fff;border:1px solid var(--line)}
+.mc .mn{font-size:17px;font-weight:700}
+.mc .mdot{font-size:11px;font-weight:700;min-width:18px;height:16px;line-height:16px;text-align:center;border-radius:9px;background:var(--soft);color:var(--ink);margin-top:2px;padding:0 4px}
+.mc .mdot.vide{background:transparent}
+.mc.today .mn{color:#d0263a}
+.mc.ferme{opacity:.45}
+.mc.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mc.on .mn{color:#fff}
+.mc.on .mdot{background:#fff;color:var(--accent)}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;padding:7px 10px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.search{margin:6px 0 4px}
+a{color:var(--accent)}
+.modal-bg{position:fixed;inset:0;background:rgba(43,35,32,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 24px;max-height:88vh;overflow:auto}
+@media(min-width:600px){.modal-bg{align-items:center}.modal{border-radius:18px}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="logo-carre.png" alt="Soizic">
+  <div class="metiers">COIFFURE · BARBIER · ESTHÉTIQUE</div>
+  <div class="sub">5 rue de Wervicq, 59560 Comines · <a class="tel" href="tel:+33953909553">09 53 90 95 53</a></div>
+  <div class="band">
+  <div class="park">Stationnement : 1 place clientèle dans la cour (priorité PMR) · places libres dans la rue · Accès PMR</div>
+  <div class="stars" id="headStars"><span class="muted">Un espace chaleureux, vintage et élégant</span></div>
+  </div>
+  <div id="status" class="status"></div>
+</header>
+<nav class="tabs" id="tabs">
+  <a href="#reserver" data-v="reserver">Réserver</a>
+  <a href="#tarifs" data-v="tarifs">Tarifs</a>
+  <a href="#equipe" data-v="equipe">Équipe</a>
+  <a href="#mes-rdv" data-v="mes-rdv">Mon RDV</a>
+  <a href="#pro" data-v="pro">Espace pro</a>
+</nav>
+<main class="wrap" id="app"></main>
+<footer class="foot"><button class="linkbtn" onclick="openQR()">Partager l'appli · QR code</button></footer>
+<div id="barHost"></div>
+<div id="modalHost"></div>
+
+<script>
+/* Supabase : adresse du projet et clé publique (publishable). Ces deux valeurs sont faites pour être visibles ; la protection est assurée par les règles RLS de la base. */
+const SUPA = {url:"https://wutzsohnppggdldaielm.supabase.co", key:"sb_publishable_9Dihfybbph3j4UCx3CFUQw_9cgIWOUE"};
+/* =================== CONFIGURATION (à adapter) =================== */
+const CONFIG = {
+  salon: "Soizic Coiffure & Esthétique",
+  adresse: "5 rue de Wervicq, 59560 Comines",
+  tel: "09 53 90 95 53",          // fixe du salon : pour appeler
+  // les SMS d'annulation ou de retard vont au portable de chaque prestataire (voir STAFF.portable)
+  lien: "https://reservation.soizic-coiffure.com",
+  delaiMinReservationMin: 120,   // réservation possible jusqu'à 2 h avant
+  poseEnLigne: false,             // les clientes peuvent réserver une prestation courte pendant la pose d'une autre
+  delaiAnnulationH: 24,          // annulation en ligne jusqu'à 24 h avant
+  joursOuvertsEnLigne: 45,       // visibilité de l'agenda
+  pas: 15,                       // créneaux toutes les 15 min
+  rappelsSMS: [26*60, 60],       // rappels SMS : 26 h avant et 1 h avant le rendez-vous (version définitive)
+  smsSilence: [21, 8],
+  // Notifications aux prestataires (version définitive), chacune pour ses propres rendez-vous :
+  notifPro: { nouvelleResa:"notification", annulation:"notification", annulationMoins24h:"notification+SMS" },           // pas de SMS entre 21h et 8h : un rappel prévu la nuit part la veille à 20h
+  derniereMinuteH: 7*24,         // créneaux libérés affichés en « Dernière minute » sur les 7 prochains jours
+  lienAvis: "https://www.google.com/maps/search/?api=1&query=Soizic+Coiffure+Esthetique+5+rue+de+Wervicq+Comines"
+};
+// Horaires : jour (0 = dim … 6 = sam) -> [ouverture, fermeture] en minutes. À CONFIRMER.
+const H_STD = {2:[540,1080],3:[540,1080],4:[540,1080],5:[540,1080],6:[540,960]};
+// Prestataires. Pour accueillir une nouvelle personne : renseigner nom, horaires, prestations (RAW), puis actif:true.
+// theme : "sz" (noir), "ba" (Beauty A), "neutre" (en attendant sa charte). logo : fichier publié avec la page.
+const STAFF = [
+  // Soizic : lun 9h-16h, jeu 9h-16h, ven 9h-18h30, sam 8h-16h30 (mar, mer, dim : fermé)
+  {id:"soizic", nom:"Soizic", metier:"Coiffure", actif:true, theme:"sz", logo:"logo-carre.png", portable:"06 95 19 02 00",
+   univers:{titre:"Coiffure & Barbier", sous:"avec Soizic"}, horaires:{1:[540,960],4:[540,960],5:[540,1110],6:[480,990]}},
+  {id:"angelique", nom:"Angélique", metier:"Esthétique", actif:true, theme:"ba", logo:"logo-beauty-a.png", photo:"photos/cabine-esthetique.jpg", photoLegende:"Le cabinet esthétique Beauty A", portable:"07 67 35 68 96",
+   univers:{titre:"Esthétique & Soins", sous:"avec Angélique · Beauty A"}, horaires:H_STD},
+  // À VENIR — bar à ongles (poste en attente de locataire)
+  {id:"ongles", nom:"Prothésiste ongulaire", metier:"Ongles", actif:false, annonce:true, theme:"neutre", logo:"",
+   univers:{titre:"Ongles", sous:"Bar à ongles"}, horaires:H_STD},
+  // À VENIR — second poste de coiffure (location de fauteuil)
+  {id:"coiffure2", nom:"Coiffeur ou coiffeuse", metier:"Coiffure", actif:false, annonce:false, theme:"neutre", logo:"",
+   univers:{titre:"Coiffure", sous:"Poste 2"}, horaires:H_STD}
+];
+const ACTIFS = STAFF.filter(s=>s.actif);
+const themeOf = id=>{const s=STAFF.find(x=>x.id===id); return s&&s.theme!=="neutre"?s.theme:"";};
+// Avis publiés sur Booksy (recopiés tels quels, source affichée). Relevé du 22/11/2026.
+const BOOKSY = {note:"5,0", nombre:166, releve:"22 novembre 2026",
+  url:"https://booksy.com/fr-fr/59268_soizic-coiffure-et-esthetique_salon-de-coiffure_110794_warneton",
+  avis:[
+    {prenom:"Florine", staff:"soizic", prestation:"Coupe enfant", texte:"Un salon au top ! ❤️ Une coiffeuse adorable, à l’écoute et très professionnelle. On se sent tout de suite à l’aise et on ressort toujours ravie du résultat. Elle prend le temps de conseiller et réalise un travail magnifique. Je recommande les yeux fermés ! 🥰✨"},
+    {prenom:"Christine", staff:"soizic", prestation:"Shampooing coupe brushing", texte:"comme toujours la coupe de Soizic est parfaite 😊. Et j'adore papoter avec elle 😃."},
+    {prenom:"", staff:"soizic", prestation:"", texte:"Parfait, Soizic est douce et a l'écoute. Moment très agréable. Un grand merci."},
+    {prenom:"", staff:"soizic", prestation:"Shampooing coupe brushing", texte:"Toujours ravie de mon passage chez Soizic 💚"},
+    {prenom:"", staff:"soizic", prestation:"", texte:"super accueil un travail de qualité que je vous recommande"},
+    {prenom:"Gaddour", staff:"angelique", prestation:"Épilation sourcils + teinture", texte:"Merci Angélique pour la qualité de la prestation, À bientôt"},
+    {prenom:"", staff:"angelique", prestation:"", texte:"Je suis ravie du résultat, Angélique est très douce et minutieuse ! Je recommande les yeux fermés !"},
+    {prenom:"", staff:"angelique", prestation:"", texte:"Parfait, c’est toujours un plaisir, aussi bien pour le résultat que pour la gentillesse d’Angélique !"},
+    {prenom:"", staff:"angelique", prestation:"", texte:"Angelique est professionnelle à l’écoute et minutieuse j recommande :)"},
+    {prenom:"", staff:"angelique", prestation:"", texte:"Je recommande pour une détente totale."}
+  ]};
+// Vidéos courtes (format vertical, sans son par défaut). Fichiers publiés à côté de la page.
+// {src:"videos/xxx.mp4", poster:"videos/xxx.jpg", staff:"soizic", legende:"Balayage blond"}
+const VIDEOS = [];
+// Présentation de l'équipe : textes et photos à fournir
+const EQUIPE = [
+  {staff:"soizic", nom:"Soizic", titre:"Coiffeuse · Barbier", marque:"Soizic Coiffure", logo:"logo-carre.png", instagram:"soizic_coiffure", photo:"", bio:"",
+   specialites:["Coupe femme, homme et enfant","Couleur, mèches et patines","Lissage brésilien","Chignons et coiffures de cérémonie","Barbe et rasage à la serviette chaude"]},
+  {staff:"angelique", nom:"Angélique", titre:"Esthéticienne", marque:"Beauty A", logo:"logo-beauty-a.png", slogan:"Une parenthèse rien qu'à vous · Beauté, douceur & bienveillance", instagram:"beauty_a59560", facebook:"Beauty A", tel:"07 67 35 68 96", photo:"", bio:"",
+   specialites:["Soins du visage","Soins du corps et modelage californien","Épilations","Maquillage"]},
+  {staff:"ongles", nom:"", titre:"Prothésiste ongulaire", marque:"", logo:"", instagram:"", photo:"", bio:"",
+   specialites:["Pose de vernis semi-permanent","Gainage et renforcement","Extensions (capsules ou chablons)","Nail art"]},
+  {staff:"coiffure2", nom:"", titre:"Coiffeur · Coiffeuse", marque:"", logo:"", instagram:"", photo:"", bio:"",
+   specialites:[]}
+].filter(m=>(STAFF.find(s=>s.id===m.staff)||{}).actif);
+// [groupe, nom, prix €, durée min, prestataire, aPartirDe?]
+const RAW = [
+ ["Femme · Shampooing brushing","Cheveux courts",17,30,"soizic"],
+ ["Femme · Shampooing brushing","Cheveux mi-longs",22,30,"soizic"],
+ ["Femme · Shampooing brushing","Cheveux longs",25,45,"soizic"],
+ ["Femme · Shampooing coupe brushing","Cheveux courts",28,30,"soizic"],
+ ["Femme · Shampooing coupe brushing","Cheveux mi-longs",34,30,"soizic"],
+ ["Femme · Shampooing coupe brushing","Cheveux longs",37,45,"soizic"],
+ ["Femme · Couleur coupe brushing (soin offert)","Cheveux courts",50,90,"soizic"],
+ ["Femme · Couleur coupe brushing (soin offert)","Cheveux mi-longs",62,100,"soizic"],
+ ["Femme · Couleur coupe brushing (soin offert)","Cheveux longs",77,120,"soizic"],
+ ["Femme · Permanente coupe brushing (soin offert)","Cheveux courts",62,90,"soizic"],
+ ["Femme · Permanente coupe brushing (soin offert)","Cheveux mi-longs",70,120,"soizic"],
+ ["Femme · Permanente coupe brushing (soin offert)","Cheveux longs",77,150,"soizic"],
+ ["Mèches & éclaircissement","Coloration + mèches, shampooing coupe brushing",82,120,"soizic",true],
+ ["Mèches & éclaircissement","Patine mèches — courts",90,150,"soizic"],
+ ["Mèches & éclaircissement","Patine mèches — mi-longs",112,180,"soizic"],
+ ["Mèches & éclaircissement","Patine mèches — longs",135,210,"soizic"],
+ ["Mèches & éclaircissement","Éclaircissement partiel (contour + calotte) — courts",50,80,"soizic"],
+ ["Mèches & éclaircissement","Éclaircissement partiel — mi-longs",60,100,"soizic"],
+ ["Mèches & éclaircissement","Éclaircissement partiel — longs",70,110,"soizic"],
+ ["Mèches & éclaircissement","Patine entretien",15,30,"soizic"],
+ ["Mèches & éclaircissement","Double patine",25,30,"soizic"],
+ ["Lissage brésilien","Cheveux courts",120,180,"soizic"],
+ ["Lissage brésilien","Mi-longs / épais",150,180,"soizic"],
+ ["Lissage brésilien","Longs / épais",180,210,"soizic"],
+ ["Lissage brésilien","Extra longs / épais",240,225,"soizic"],
+ ["Cérémonie","Chignon classique",50,75,"soizic"],
+ ["Cérémonie","Forfait chignon + maquillage",65,120,"soizic"],
+ ["Cérémonie","Attache",30,60,"soizic"],
+ ["Homme","Coupe",20,30,"soizic"],
+ ["Homme","Coupe couronne",10,20,"soizic"],
+ ["Homme","Taille de barbe",10,20,"soizic"],
+ ["Homme","Taille de barbe + rasage à la serviette chaude",18,35,"soizic"],
+ ["Homme","Coupe + taille de barbe + rasage à la serviette chaude",32,70,"soizic"],
+ ["Homme","Décoloration, patine, shampooing, coupe",60,150,"soizic"],
+ ["Homme","Permanente, coupe, séchage",45,90,"soizic"],
+ ["Enfant","Coupe enfant 0–10 ans",10,30,"soizic"],
+ ["Enfant","Coupe garçon 11–15 ans",15,30,"soizic"],
+ ["Enfant","Coupe fille 11–15 ans",17,40,"soizic"],
+ ["Esthétique · Soins","Soin visage selon votre type de peau",50,60,"angelique"],
+ ["Esthétique · Soins","Modelage californien dos ou jambes — 15 min",15,15,"angelique"],
+ ["Esthétique · Soins","Modelage californien — 30 min",30,30,"angelique"],
+ ["Esthétique · Soins","Modelage californien — 45 min",45,45,"angelique"],
+ ["Esthétique · Soins","Modelage californien — 1 h",60,60,"angelique"],
+ ["Esthétique · Soins","Maquillage",20,30,"angelique"],
+ ["Esthétique · Épilations","Sourcils",7,20,"angelique"],
+ ["Esthétique · Épilations","Sourcils + teinture",17,30,"angelique"],
+ ["Esthétique · Épilations","Menton",6,20,"angelique"],
+ ["Esthétique · Épilations","Lèvres",6,20,"angelique"],
+ ["Esthétique · Épilations","Aisselles",8,20,"angelique"],
+ ["Esthétique · Épilations","Demi-jambes",15,30,"angelique"],
+ ["Esthétique · Épilations","Jambes complètes",22,45,"angelique"],
+ ["Esthétique · Épilations","Bras",12,30,"angelique"],
+ ["Esthétique · Épilations","Maillot simple",10,20,"angelique"],
+ ["Esthétique · Épilations","Maillot brésilien",15,30,"angelique"],
+ ["Esthétique · Épilations","Maillot intégral",20,30,"angelique"],
+ ["Esthétique · Épilations","Dos",20,30,"angelique"],
+ ["Esthétique · Épilations","Torse",20,30,"angelique"],
+ // --- Bar à ongles (à venir) : prix et durées à fixer avec la prothésiste ---
+ ["Ongles · Mains","Pose de vernis semi-permanent",0,45,"ongles"],
+ ["Ongles · Mains","Gainage sur ongles naturels",0,60,"ongles"],
+ ["Ongles · Mains","Pose complète gel ou capsules",0,90,"ongles"],
+ ["Ongles · Mains","Remplissage",0,75,"ongles"],
+ ["Ongles · Mains","Dépose",0,30,"ongles"],
+ ["Ongles · Pieds","Pose de vernis semi-permanent pieds",0,45,"ongles"]
+ // --- Second poste coiffure (à venir) : ajouter ici ses prestations avec "coiffure2" ---
+];
+// Options ajoutables à une prestation coiffure
+const OPTIONS = [
+ {id:"o1",n:"Supplément mèches",p:10,d:30},
+ {id:"o2",n:"Dose supplémentaire de couleur",p:8,d:5},
+ {id:"o3",n:"Soin Olaplex",p:20,d:30},
+ {id:"o4",n:"Option collagène protecteur",p:20,d:5},
+ {id:"o5",n:"Soin colorant (repigmentant)",p:8,d:20},
+ {id:"o6",n:"Soin",p:5,d:5}
+];
+// Photos du salon : fichiers publiés à côté de la page (ex. "photos/salon-1.jpg"). Galerie masquée si vide.
+const PHOTOS = [
+  {src:"photos/salon-coiffure.jpg", legende:"Espace coiffure"},
+  {src:"photos/cabine-esthetique.jpg", legende:"Cabinet esthétique"},
+  {src:"photos/acces-rue.jpg", legende:"Accès : portail noir, 5 rue de Wervicq"},
+  {src:"photos/parking.jpg", legende:"Place clientèle, priorité PMR"}
+];
+// Temps de pose (minutes depuis le début de la prestation) pendant lesquels la coiffeuse est libre.
+// VALEURS INDICATIVES, À CONFIRMER PAR SOIZIC.
+const POSES = [
+  {test:s=>/Couleur coupe brushing/.test(s.g), debut:25, duree:30},
+  {test:s=>/Permanente coupe brushing/.test(s.g), debut:30, duree:20},
+  {test:s=>/Coloration \+ mèches/.test(s.n), debut:40, duree:30},
+  {test:s=>/Patine mèches/.test(s.n), debut:45, duree:30},
+  {test:s=>/Éclaircissement partiel/.test(s.n), debut:25, duree:30},
+  {test:s=>s.g==="Lissage brésilien", debut:40, duree:30},
+  {test:s=>/Décoloration/.test(s.n), debut:30, duree:30}
+];
+// Prestations courtes qu'une cliente peut réserver en ligne pendant la pose d'une autre
+const COURT = s => s.d<=35 && /^(Homme|Enfant|Femme · Shampooing brushing)/.test(s.g);
+const slug = t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const SERVICES = RAW.map(r=>({id:slug(r[4]+" "+r[0]+" "+r[1]),g:r[0],n:r[1],p:r[2],d:r[3],s:r[4],from:!!r[5]}))
+  .filter(s=>s.p>0 && (STAFF.find(x=>x.id===s.s)||{}).actif);
+SERVICES.forEach(s=>{ const r=POSES.find(p=>p.test(s)); if(r && s.d>=r.debut+r.duree+10) s.pose={debut:r.debut,duree:r.duree}; s.court=COURT(s); });
+const GROUPS = [...new Set(SERVICES.map(s=>s.g))];
+// Soins d'Angélique proposés pendant une prestation de Soizic (décalage = minutes après le début)
+// Soins d'Angélique combinés avec Soizic. Angélique travaille sur une table (cliente allongée) :
+// pas de soin pendant une pose de couleur. On enchaîne AVANT la coiffure, cheveux encore propres.
+const SOINS_AVANT = ["Sourcils","Sourcils + teinture","Lèvres","Menton","Soin visage selon votre type de peau"];
+const PENDANT = [
+  // Bar à ongles (à venir) : la manucure se fait assise, mains libres -> possible PENDANT la pose d'une couleur
+  {de:["soizic","coiffure2"], partenaire:"ongles", test:g=>/Couleur|Permanente|Mèches|Lissage/.test(g), decalage:()=>30, quand:"pendant", titre:"Pendant votre temps de pose",
+   texte:"Pendant que la couleur pose, profitez-en pour vos ongles : vous avez les mains libres.", soins:["Pose de vernis semi-permanent"]},
+  {de:["soizic","coiffure2"], partenaire:"angelique", test:g=>/^(Femme|Mèches|Lissage|Cérémonie|Homme)/.test(g), decalage:c=>-c.d, quand:"avant", titre:"Juste avant votre coiffure",
+   texte:"Commencez par Angélique (Beauty A), puis enchaînez directement avec votre coiffure : une seule visite, sans attente.", soins:SOINS_AVANT},
+  {de:["soizic","coiffure2"], partenaire:"angelique", test:g=>g==="Enfant", decalage:()=>0, quand:"pendant", titre:"Pendant la coupe de votre enfant",
+   texte:"Profitez de l'attente : Angélique vous reçoit en même temps, juste à côté.", soins:SOINS_AVANT}
+];
+const decal = (r,c)=> r.decalage(c);
+const regleCombo = s=> s ? PENDANT.find(r=>r.de.includes(s.s) && r.test(s.g) && ACTIFS.some(a=>a.id===r.partenaire) && SERVICES.some(x=>x.s===r.partenaire && r.soins.includes(x.n))) : null;
+const soinsCombo = r=> SERVICES.filter(x=>x.s===r.partenaire && r.soins.includes(x.n));
+
+/* =================== OUTILS =================== */
+const $ = s=>document.querySelector(s);
+const esc = v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n=>String(n).padStart(2,"0");
+const ymd = d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const hm = m=>Math.floor(m/60)+"h"+pad(m%60);
+const dur = m=>m<60?m+" min":(Math.floor(m/60)+" h"+(m%60?" "+pad(m%60):""));
+const eur = n=>n.toLocaleString("fr-FR",{minimumFractionDigits:n%1?2:0})+" €";
+const toDate = (ds,min)=>{const [y,mo,d]=ds.split("-").map(Number);return new Date(y,mo-1,d,Math.floor(min/60),min%60);};
+const fmtLong = ds=>toDate(ds,720).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+const normTel = t=>String(t||"").replace(/\D/g,"").replace(/^33/,"0");
+const staffById = id=>STAFF.find(s=>s.id===id);
+const svcById = id=>SERVICES.find(s=>s.id===id);
+const newId = ()=>"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const newCode = ()=>{const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c;};
+
+/* =================== DONNÉES (Supabase) =================== */
+let bookings = [];   // espace pro : tous les rendez-vous ; cliente : créneaux occupés, SANS aucune donnée client
+let reviews = [];
+let attente = [];
+let mine = [];       // rendez-vous retrouvés par la cliente (téléphone + code)
+let canWrite = true;
+function setStatus(t){$("#status").textContent=t||"";}
+const rowDoc = r=>Object.assign({},r.data,{id:r.id});
+const SB = {
+  tok: (()=>{try{return JSON.parse(localStorage.getItem("sz_session")||"null");}catch(e){return null;}})(),
+  head(extra){ const h={apikey:SUPA.key,"Content-Type":"application/json"}; if(SB.tok&&SB.tok.access_token) h.Authorization="Bearer "+SB.tok.access_token; return Object.assign(h,extra||{}); },
+  async call(path,opt,retry){
+    opt=opt||{};
+    const r=await fetch(SUPA.url+path,{method:opt.method||"GET",body:opt.body,headers:SB.head(opt.headers)});
+    if(r.status===401&&SB.tok&&SB.tok.refresh_token&&!retry){ if(await SB.refresh()) return SB.call(path,opt,true); }
+    if(!r.ok){ let m=""; try{ const j=await r.json(); m=j.message||j.msg||j.error_description||""; }catch(e){} const er=new Error(m||("Erreur "+r.status)); er.status=r.status; throw er; }
+    const t=await r.text(); return t?JSON.parse(t):null;
+  },
+  save(j,email){ SB.tok={access_token:j.access_token,refresh_token:j.refresh_token,email:email||(SB.tok&&SB.tok.email)||(j.user&&j.user.email)||""}; try{localStorage.setItem("sz_session",JSON.stringify(SB.tok));}catch(e){} },
+  async login(email,pw){
+    const r=await fetch(SUPA.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPA.key,"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})});
+    const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||"Connexion impossible"); SB.save(j,email);
+  },
+  async refresh(){
+    try{ const r=await fetch(SUPA.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPA.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:SB.tok.refresh_token})});
+      const j=await r.json(); if(!r.ok) throw new Error("expire"); SB.save(j); return true; }
+    catch(e){ SB.logout(); return false; }
+  },
+  logout(){ SB.tok=null; try{localStorage.removeItem("sz_session");}catch(e){} },
+  get pro(){ return !!(SB.tok&&SB.tok.access_token); },
+  rpc(fn,args){ return SB.call("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})}); },
+  upsert(t,doc){ return SB.call("/rest/v1/"+t,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:doc.id,data:doc,updated_at:new Date().toISOString()})}); }
+};
+function docOf(id){ return (S.done&&S.done.id===id?S.done:null)||(S.doneCombo&&S.doneCombo.id===id?S.doneCombo:null)||mine.find(x=>x.id===id)||docOf(id); }
+let lastSig="";
+async function refreshAll(){
+  try{
+    if(SB.pro){
+      const since=ymd(new Date(Date.now()-30*864e5));
+      const [r,a,w]=await Promise.all([
+        SB.call("/rest/v1/rdv?select=id,data&limit=5000&"+encodeURIComponent("data->>date")+"=gte."+since),
+        SB.call("/rest/v1/avis?select=id,data&limit=2000"),
+        SB.call("/rest/v1/attente?select=id,data&limit=2000")]);
+      bookings=r.map(rowDoc); reviews=a.map(rowDoc); attente=w.map(rowDoc);
+    }else{
+      const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
+      bookings=r; reviews=a.map(rowDoc); attente=[];
+    }
+    idxDirty(); setStatus("");
+  }catch(e){
+    if(SB.pro&&e.status===401){ SB.logout(); }
+    setStatus("Connexion au serveur impossible pour l'instant. Nouvel essai en cours…");
+  }
+}
+async function pollData(){
+  await refreshAll();
+  const sig=JSON.stringify([bookings,reviews,attente,SB.pro]);
+  const a=document.activeElement, saisie=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if(sig!==lastSig && !document.querySelector(".modal-bg") && !saisie){ lastSig=sig; render(); }
+}
+async function initStore(){
+  await refreshAll(); lastSig=JSON.stringify([bookings,reviews,attente,SB.pro]); render();
+  setInterval(pollData,20000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) pollData(); });
+}
+// Enregistrements réservés à l'espace pro (compte connecté)
+async function saveBooking(b){
+  if(!SB.pro) throw new Error("Connexion à l'espace pro requise.");
+  try{ await SB.upsert("rdv",b); }catch(e){ throw new Error("Enregistrement impossible, réessayez."); }
+  const i=bookings.findIndex(x=>x.id===b.id); if(i>=0) bookings[i]=b; else bookings.push(b); idxDirty(); render();
+}
+const active = b=>b.statut!=="annule";
+async function saveAttente(a){
+  if(!SB.pro) throw new Error("Connexion à l'espace pro requise.");
+  try{ await SB.upsert("attente",a); }catch(e){ throw new Error("Enregistrement impossible, réessayez."); }
+  const i=attente.findIndex(x=>x.id===a.id); if(i>=0) attente[i]=a; else attente.push(a); render();
+}
+// Créneaux libérés : rendez-vous annulés, à venir, dont la place est toujours libre
+function creneauxLiberes(staffF, horizonH){
+  const now=Date.now(), seen=new Set();
+  return bookings.filter(b=>b.statut==="annule" && b.source!=="blocage" && (!staffF||b.staff===staffF))
+    .filter(b=>{const t=toDate(b.date,b.debut).getTime(); return t>now+CONFIG.delaiMinReservationMin*60000 && (!horizonH || t<now+horizonH*3600000);})
+    .filter(b=>peutPrendre(b.staff,b.date,b.debut,b.duree,{pose:b.pose,court:b.court}))
+    .filter(b=>{const k=b.staff+b.date+b.debut; if(seen.has(k)) return false; seen.add(k); return true;})
+    .sort((a,c)=>toDate(a.date,a.debut)-toDate(c.date,c.debut));
+}
+const enAttentePour = c => attente.filter(a=>a.statut==="attente" && a.staff===c.staff && a.jours.includes(c.date) && (!a.duree || a.duree<=c.duree));
+async function saveReview(r){
+  if(!SB.pro) throw new Error("Connexion à l'espace pro requise.");
+  try{ await SB.upsert("avis",r); }catch(e){ throw new Error("Enregistrement impossible, réessayez."); }
+  const i=reviews.findIndex(x=>x.id===r.id); if(i>=0) reviews[i]=r; else reviews.push(r); render();
+}
+const visibles = ()=>reviews.filter(r=>r.statut!=="masque").sort((a,b)=>a.creeLe<b.creeLe?1:-1);
+function moyenne(list){ if(!list.length) return null; return list.reduce((s,r)=>s+r.note,0)/list.length; }
+const etoiles = n=>"★★★★★".slice(0,Math.round(n))+"☆☆☆☆☆".slice(0,5-Math.round(n));
+const fmtNote = n=>n.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
+
+/* =================== CRÉNEAUX =================== */
+function busyRanges(staffId,ds,ignoreId){
+  return bookings.filter(b=>active(b)&&b.staff===staffId&&b.date===ds&&b.id!==ignoreId).map(b=>[b.debut,b.debut+b.duree]);
+}
+// segments où la prestataire est occupée (hors temps de pose)
+function segsActifs(t,d,pose){ return pose ? [[t,t+pose.debut],[t+pose.debut+pose.duree,t+d]] : [[t,t+d]]; }
+const chevauche=(a,b)=>a[0]<b[1]&&a[1]>b[0];
+const dedans=(x,f)=>x[0]>=f[0]&&x[1]<=f[1];
+// La prestataire peut-elle prendre ce rendez-vous ? opt = {pose, court, pro}
+// index des rendez-vous par prestataire et par jour (évite de tout parcourir à chaque créneau)
+let IDX={ref:null,len:-1,map:new Map()}; function idxDirty(){ IDX.ref=null; }
+function rdvDuJour(staffId,ds){
+  if(IDX.ref!==bookings||IDX.len!==bookings.length){ IDX={ref:bookings,len:bookings.length,map:new Map()}; for(const b of bookings){ const k=b.staff+"|"+b.date; if(!IDX.map.has(k)) IDX.map.set(k,[]); IDX.map.get(k).push(b);} }
+  return IDX.map.get(staffId+"|"+ds)||[];
+}
+function peutPrendre(staffId,ds,t,d,opt){
+  opt=opt||{};
+  const h=staffById(staffId).horaires[toDate(ds,720).getDay()];
+  if(!h || t<h[0] || t+d>h[1]) return false;
+  const moi=[t,t+d], mesSegs=segsActifs(t,d,opt.pose), maPose=opt.pose?[t+opt.pose.debut,t+opt.pose.debut+opt.pose.duree]:null;
+  for(const b of rdvDuJour(staffId,ds)){
+    if(!active(b)||b.id===opt.ignore) continue;
+    const lui=[b.debut,b.debut+b.duree]; if(!chevauche(moi,lui)) continue;
+    const sesSegs=segsActifs(b.debut,b.duree,b.pose);
+    if(mesSegs.some(x=>sesSegs.some(y=>chevauche(x,y)))) return false;      // occupée en même temps
+    if(opt.pro) continue;                                                    // la pro décide elle-même
+    if(!CONFIG.poseEnLigne) return false;
+    const saPose=b.pose?[b.debut+b.pose.debut,b.debut+b.pose.debut+b.pose.duree]:null;
+    const ok=(opt.court && saPose && dedans(moi,saPose)) || (b.court && maPose && dedans(lui,maPose));
+    if(!ok) return false;
+  }
+  return true;
+}
+function libreA(staffId,ds,t,d){ return peutPrendre(staffId,ds,t,d,{}); }
+function bookSlots(ds){
+  const s=svcById(S.svc), t=totalOf(); let sl=freeSlots(s.s,ds,t.d,{pose:s.pose,court:s.court&&!S.opts.size});
+  if(S.combo){ const r=regleCombo(s), c=svcById(S.combo); sl=sl.filter(v=>libreA(c.s,ds,v+decal(r,c),c.d) && toDate(ds,v+decal(r,c)).getTime()-Date.now()>=CONFIG.delaiMinReservationMin*60000); }
+  return sl;
+}
+function freeSlots(staffId,ds,d,opt){
+  const st=staffById(staffId); const dow=toDate(ds,720).getDay(); const h=st.horaires[dow];
+  if(!h) return [];
+  const now=Date.now(); const out=[];
+  // heures candidates : la grille régulière + le début de chaque temps de pose de la journée
+  const cand=new Set(); for(let t=h[0];t+d<=h[1];t+=CONFIG.pas) cand.add(t);
+  bookings.forEach(b=>{ if(active(b)&&b.staff===staffId&&b.date===ds&&b.pose) cand.add(b.debut+b.pose.debut); });
+  for(const t of [...cand].sort((x,y)=>x-y)){
+    if(t+d>h[1]) continue;
+    if(!peutPrendre(staffId,ds,t,d,opt)) continue;
+    if(toDate(ds,t).getTime()-now < CONFIG.delaiMinReservationMin*60000) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/* =================== ÉTAT UI =================== */
+const S = {
+  rep:{every:"w4",n:0,off:new Set()},
+  view:"reserver", step:1, svc:null, opts:new Set(), date:null, time:null,
+  form:{nom:"",tel:"",email:"",note:"",rappel:true}, done:null, err:"", q:"",
+  lookup:{tel:"",code:"",res:null,err:""},
+  pro:{date:ymd(new Date()), staff:"all"}
+};
+function totalOf(){
+  if(!S.svc) return {p:0,d:0};
+  const s=svcById(S.svc); let p=s.p,d=s.d;
+  S.opts.forEach(id=>{const o=OPTIONS.find(x=>x.id===id);p+=o.p;d+=o.d;});
+  const cp = S.combo ? svcById(S.combo).p : 0;
+  return {p,d,cp,tot:p+cp};
+}
+function go(v){location.hash=v;}
+window.addEventListener("hashchange",()=>{route();});
+function route(){
+  const h=(location.hash||"#reserver").slice(1);
+  S.view=["reserver","tarifs","equipe","avis","mes-rdv","pro"].includes(h)?h:"reserver";
+  document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.view||(S.view==="avis"&&a.dataset.v==="equipe")));
+  render(); window.scrollTo(0,0);
+}
+
+/* =================== RENDU =================== */
+function render(){
+  const app=$("#app"); let html=""; let bar="";
+  if(S.view==="reserver"){ const r=viewBook(); html=r.html; bar=r.bar||""; }
+  else if(S.view==="tarifs") html=viewPrices();
+  else if(S.view==="equipe") html=viewTeam();
+  else if(S.view==="avis") html=viewTeam();
+  else if(S.view==="mes-rdv") html=viewLookup();
+  else html=viewPro();
+  // conserver l'état des <details> ouverts
+  const open=[...document.querySelectorAll("details[open]")].map(d=>d.dataset.k);
+  app.innerHTML=html;
+  let ctxStaff=null;
+  if(S.view==="pro" && S.pro.staff!=="all") ctxStaff=S.pro.staff;
+  else if(S.view==="reserver"){ if(S.done) ctxStaff=S.done.staff; else if(S.step>1&&S.svc) ctxStaff=svcById(S.svc).s; else if(S.step===1) ctxStaff=S.staffF; }
+  const th=ctxStaff?themeOf(ctxStaff):"";
+  const thApp = th==="sz" && S.view==="pro" ? "" : th;   // l'espace pro de Soizic reste en noir et blanc
+  ["ba","sz"].forEach(c=>{ app.classList.toggle(c,thApp===c); $("#barHost").classList.toggle(c,thApp===c && c==="ba"); });
+  open.forEach(k=>{const d=document.querySelector('details[data-k="'+CSS.escape(k)+'"]'); if(d) d.open=true;});
+  $("#barHost").innerHTML=bar;
+  const v=visibles(), m=moyenne(v);
+  $("#headStars").innerHTML = m ? `<a href="#equipe" style="color:#111;text-decoration:none">${etoiles(m)} <b>${fmtNote(m)}</b> <span class="muted">· ${v.length} avis vérifié${v.length>1?"s":""}</span></a>` : `<a href="#equipe" style="color:#111;text-decoration:none">★★★★★ <b>${BOOKSY.note}</b> <span class="muted">· ${BOOKSY.nombre} avis sur Booksy</span></a>`;
+  const sel=document.querySelector(".day.on"); if(sel) sel.scrollIntoView({block:"nearest",inline:"center"});
+}
+
+function gallery(){
+  if(!PHOTOS.length) return "";
+  return `<div class="gallery">${PHOTOS.map(p=>`<figure><img src="${esc(p.src)}" alt="${esc(p.legende)}" loading="lazy"><figcaption>${esc(p.legende)}</figcaption></figure>`).join("")}</div>`;
+}
+function callCard(sansSms){
+  // contexte : la prestataire en cours de réservation si on la connaît, sinon toutes
+  let ids = sansSms ? [] : ACTIFS.filter(s=>s.portable).map(s=>s.id);
+  const ctx = S.done ? S.done.staff : (S.svc && S.step>1 ? svcById(S.svc).s : S.staffF);
+  if(ctx && staffById(ctx).portable) ids=[ctx];
+  const sms = ids.map(id=>{const st=staffById(id);
+    return `<a class="callcard sms ${themeOf(id)==="ba"?"sms-ba":""}" href="sms:${st.portable.replace(/\s/g,"")}">${st.logo?`<img class="sms-logo" src="${st.logo}" alt="">`:`<span class="ico">✉</span>`}
+      <span><span class="small">Un empêchement, un retard ? SMS à ${esc(st.nom)}</span><br><b>${st.portable}</b></span><span class="go">SMS</span></a>`;}).join("");
+  return `<a class="callcard" href="tel:+33953909553"><span class="ico">✆</span><span><span class="small">Vous préférez appeler ?</span><br><b>${CONFIG.tel}</b></span><span class="go">Appeler</span></a>`+sms;
+}
+function stepsBar(){
+  return `<div class="steps">${[1,2,3].map(i=>`<span class="${S.step>=i?"on":""}"></span>`).join("")}</div>`;
+}
+
+function serviceList(onclick){
+  return GROUPS.map(g=>{
+    const items=SERVICES.filter(s=>s.g===g && (!S.staffF||s.s===S.staffF) && (!S.lm||(s.s===S.lm.staff&&s.d<=S.lm.duree)) && (!S.q || (s.g+" "+s.n).toLowerCase().includes(S.q.toLowerCase())));
+    if(!items.length) return "";
+    return `<details class="group ${themeOf(items[0].s)}" data-k="${esc(g)}" ${S.q?"open":""}><summary><span>${esc(g)}</span><span class="cnt">${items.length} ›</span></summary>
+      ${items.map(s=>`<div class="svc"><div><div class="n">${esc(s.n)}</div><div class="m">${dur(s.d)} · ${esc(staffById(s.s).nom)}</div></div>
+        <div class="row"><span class="p">${s.from?"dès ":""}${eur(s.p)}</span>${onclick?`<button class="btn sm" onclick="pickSvc('${s.id}')">Choisir</button>`:""}</div></div>`).join("")}
+    </details>`;
+  }).join("");
+}
+
+function viewBook(){
+  if(S.done) return {html:viewDone()};
+  let h=``+stepsBar();
+  if(S.step===1){
+    const stF=S.staffF&&staffById(S.staffF);
+    if(stF&&stF.photo) h+=`<figure class="hero-univ ${themeOf(stF.id)==="ba"?"ba":""}"><img src="${stF.photo}" alt="${esc(stF.photoLegende||stF.nom)}"><figcaption>${stF.logo?`<img src="${stF.logo}" alt="">`:""}<span>${esc(stF.photoLegende||stF.nom)}</span></figcaption></figure>`;
+    const lm=creneauxLiberes(null,CONFIG.derniereMinuteH).filter(c=>ACTIFS.some(a=>a.id===c.staff));
+    h+=callCard()+(lm.length?`<div class="card lastmin"><b>⚡ Dernière minute</b><p class="small" style="margin:4px 0 8px">Ces créneaux viennent de se libérer :</p>
+      ${lm.map(c=>`<div class="spread lm-row"><span><b>${fmtLong(c.date).replace(/^./,x=>x.toUpperCase())} à ${hm(c.debut)}</b><br><span class="small">avec ${esc(staffById(c.staff).nom)} · jusqu'à ${dur(c.duree)}</span></span>
+        <button class="btn sm" onclick="pickLM('${c.staff}','${c.date}',${c.debut},${c.duree})">Réserver</button></div>`).join("")}</div>`:"")
+      +(S.lm?`<div class="card lastmin"><b>⚡ ${fmtLong(S.lm.date)} à ${hm(S.lm.debut)} avec ${esc(staffById(S.lm.staff).nom)}</b><p class="small" style="margin:4px 0 0">Choisissez une prestation de ${dur(S.lm.duree)} maximum. <a href="#" onclick="S.lm=null;S.staffF=null;render();return false">Annuler</a></p></div>`:"")
+      +gallery()+`<div class="steplabel">Étape 1 sur 3</div><h2>Choisissez votre prestation</h2>
+      <div class="univers">${ACTIFS.map(st=>`
+        <button class="${S.staffF===st.id?"on":""} ${themeOf(st.id)==="ba"?"ba":""}" onclick="S.staffF=S.staffF==='${st.id}'?null:'${st.id}';render();if(S.staffF&&staffById(S.staffF).photo)window.scrollTo({top:0,behavior:'smooth'})"><b>${esc(st.univers.titre)}</b><span>${esc(st.univers.sous)}</span></button>`).join("")}</div>
+      ${S.staffF?`<div class="spread" style="margin:6px 0"><span class="pill">Avec ${esc(staffById(S.staffF).nom)}</span><a href="#" class="small" onclick="S.staffF=null;render();return false">Voir toute l'équipe</a></div>`:""}
+      <input class="search" placeholder="Rechercher : coupe, couleur, sourcils…" value="${esc(S.q)}" oninput="S.q=this.value;render();this.focus&&setTimeout(()=>{const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)},0)">
+      ${serviceList(true)}`;
+    return {html:h};
+  }
+  const s=svcById(S.svc); const t=totalOf();
+  if(S.step===2){
+    const showOpts=/^(Femme|Mèches|Lissage)/.test(s.g);
+    h+=`<button class="back" onclick="S.step=1;S.date=null;S.time=null;S.combo=null;render();window.scrollTo(0,0)">‹ Retour aux prestations</button>
+      <div class="steplabel">Étape 2 sur 3</div>
+      ${(()=>{const r=regleCombo(s); if(!r) return ""; const list=soinsCombo(r);
+        return `<div class="card combo"><div class="combo-head"><img src="logo-beauty-a.png" alt="Beauty A"><span class="combo-titre">${r.titre}</span></div><p class="small" style="margin:6px 0 8px">${r.texte} <span class="muted">Selon les jours de présence d'Angélique.</span></p>
+          ${list.map(c=>`<label class="chk"><input type="radio" name="combo" ${S.combo===c.id?"checked":""} onchange="S.combo='${c.id}';S.time=null;render()"><span class="grow">${esc(c.n)} <span class="muted small">· avec Angélique · ${dur(c.d)}</span></span><b>+${eur(c.p)}</b></label>`).join("")}
+          <label class="chk"><input type="radio" name="combo" ${!S.combo?"checked":""} onchange="S.combo=null;S.time=null;render()"><span class="grow">Non merci</span></label></div>`;})()}
+      <div class="card ${themeOf(s.s)}">${staffById(s.s).logo?`<img class="ba-logo" src="${staffById(s.s).logo}" alt="${esc(staffById(s.s).nom)}">`:""}<div class="spread"><div><div class="muted small">${esc(s.g)}</div><b>${esc(s.n)}</b><div class="small muted">avec ${esc(staffById(s.s).nom)}</div></div><button class="btn sm ghost" onclick="S.step=1;S.date=null;S.time=null;render()">Modifier</button></div>
+      ${showOpts?`<details class="group" data-k="opts"><summary><span>Ajouter une option</span><span class="cnt">${S.opts.size?S.opts.size+" choisie(s)":"facultatif"} ›</span></summary>
+        ${OPTIONS.map(o=>`<label class="chk"><input type="checkbox" ${S.opts.has(o.id)?"checked":""} onchange="toggleOpt('${o.id}')"><span class="grow">${esc(o.n)} <span class="muted small">· ${dur(o.d)}</span></span><b>+${eur(o.p)}</b></label>`).join("")}
+      </details>`:""}</div>
+      <h2>Choisissez votre créneau</h2>${dayStrip()}`;
+    if(S.date){
+      const sl=bookSlots(S.date);
+      if(!sl.length) h+=`<p class="muted">Plus de créneau libre ce jour-là pour une prestation de ${dur(t.d)}. Essayez un autre jour.</p>`;
+      else{
+        const parts=[["Matin",0,720],["Après-midi",720,1440]];
+        parts.forEach(([lab,a,b])=>{const x=sl.filter(v=>v>=a&&v<b); if(x.length) h+=`<div class="period">${lab}</div><div class="slots">${x.map(v=>`<div class="slot ${S.time===v?"on":""}" onclick="S.time=${v};render()">${hm(v)}</div>`).join("")}</div>`;});
+      }
+    }else h+=`<p class="muted">Sélectionnez un jour.</p>`;
+    h+=`<div class="card wait"><b>Pas de créneau qui vous convient ?</b><p class="small" style="margin:4px 0 8px">Inscrivez-vous sur la liste d'attente : vous recevez un SMS dès qu'une place se libère les jours choisis.</p>
+      <button class="btn ghost sm" onclick="openAttente()">Me prévenir si une place se libère</button></div>`;
+    const bar=`<div class="bar"><div class="in"><div class="info"><b>${eur(t.tot)}</b> · ${dur(t.d)}<div class="small muted">${S.date&&S.time!=null?fmtLong(S.date)+" à "+hm(S.time):"Aucun créneau choisi"}</div></div><button class="btn accent" ${S.date&&S.time!=null?"":"disabled"} onclick="S.step=3;render()">Continuer</button></div></div>`;
+    return {html:h,bar};
+  }
+  // étape 3
+  const f=S.form;
+  h+=`<button class="back" onclick="S.step=2;S.err='';render();window.scrollTo(0,0)">‹ Retour au choix du créneau</button>
+   <div class="steplabel">Étape 3 sur 3</div><h2>Vos coordonnées</h2>
+   <div class="recap">
+     <div class="l"><span>${esc(s.n)}</span><span>${eur(s.p)}</span></div>
+     ${[...S.opts].map(id=>{const o=OPTIONS.find(x=>x.id===id);return `<div class="l small"><span>+ ${esc(o.n)}</span><span>${eur(o.p)}</span></div>`;}).join("")}
+     <div class="l small muted"><span>${fmtLong(S.date)} à ${hm(S.time)} · ${dur(t.d)}</span><span>${esc(staffById(s.s).nom)}</span></div>
+     ${S.combo?(()=>{const c=svcById(S.combo),r=regleCombo(s);return `<div class="l" style="margin-top:6px"><span>${esc(c.n)} <span class="small muted">· Angélique, à ${hm(S.time+decal(r,c))}</span></span><span>${eur(c.p)}</span></div>`;})():""}
+     <div class="l tot"><span>Total à régler sur place</span><span>${eur(t.tot)}</span></div>
+     <div class="small" style="margin-top:6px"><a href="#" onclick="S.step=2;render();return false">Changer de créneau</a></div>
+   </div>
+   <form onsubmit="submitBooking(event)">
+     <label>Prénom et nom *</label><input required autocomplete="name" value="${esc(f.nom)}" oninput="S.form.nom=this.value">
+     <label>Téléphone portable *</label><input required type="tel" autocomplete="tel" value="${esc(f.tel)}" oninput="S.form.tel=this.value" placeholder="06 12 34 56 78">
+     <label>E-mail (pour la confirmation)</label><input type="email" autocomplete="email" value="${esc(f.email)}" oninput="S.form.email=this.value">
+     <label>Une précision pour ${esc(staffById(s.s).nom)} ?</label><textarea oninput="S.form.note=this.value" placeholder="Ex. : cheveux très épais, allergie à un produit, photo d'inspiration à montrer…">${esc(f.note)}</textarea>
+     <label class="chk" style="border:0"><input type="checkbox" ${f.rappel?"checked":""} onchange="S.form.rappel=this.checked"><span class="grow small">Je souhaite un rappel par SMS (service bientôt disponible : pensez à noter votre rendez-vous)</span></label>
+     <p class="small muted">Pas de compte, pas d'application à installer, pas de code SMS. Annulation gratuite jusqu'à ${CONFIG.delaiAnnulationH} h avant. Vos données servent uniquement à la gestion de vos rendez-vous.</p>
+     ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
+     <button class="btn accent" style="width:100%;margin-top:8px" type="submit">Confirmer le rendez-vous</button>
+   </form>`;
+  return {html:h};
+}
+
+function dayStrip(){
+  const out=[]; const staffId=svcById(S.svc).s; const st=staffById(staffId); const today=new Date(); today.setHours(0,0,0,0);
+  for(let i=0;i<CONFIG.joursOuvertsEnLigne;i++){
+    const dt=new Date(today); dt.setDate(today.getDate()+i); const ds=ymd(dt);
+    const open=!!st.horaires[dt.getDay()]; const n=open?bookSlots(ds).length:0;
+    const off=!open||n===0;
+    out.push(`<div class="day ${S.date===ds?"on":""} ${off?"off":""}" ${off?"":`onclick="S.date='${ds}';S.time=null;render()"`}>
+      <div class="d1">${dt.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}</div><div class="d2">${dt.getDate()}</div><div class="d3">${open?(n?dt.toLocaleDateString("fr-FR",{month:"short"}).replace(".",""):"complet"):"fermé"}</div></div>`);
+  }
+  return `<div class="days">${out.join("")}</div>`;
+}
+
+function pickSvc(id){S.svc=id;S.combo=null;S.opts=new Set();S.date=null;S.time=null;S.step=2;S.err="";
+  if(S.lm && svcById(id).s===S.lm.staff){ S.date=S.lm.date; if(bookSlots(S.date).includes(S.lm.debut)) S.time=S.lm.debut; S.lm=null; }
+  render();window.scrollTo(0,0);}
+function pickLM(staff,date,debut,duree){ S.lm={staff,date,debut,duree}; S.staffF=staff; S.step=1; render(); setTimeout(()=>{const e=document.querySelector(".univers"); if(e) e.scrollIntoView({block:"start"});},0); }
+function toggleOpt(id){S.opts.has(id)?S.opts.delete(id):S.opts.add(id);S.time=null;render();}
+
+/* ---------- Rendez-vous répétés (plusieurs mois) ---------- */
+const REP_CHOIX=[["m1","1 mois"],["w2","2 semaines"],["w3","3 semaines"],["w4","4 semaines"],["w5","5 semaines"],["w6","6 semaines"],["w8","8 semaines"],["w10","10 semaines"],["w12","12 semaines"],["m2","2 mois"],["m3","3 mois"]];
+function repDate(ds,every,k){ const d=toDate(ds,720); const n=+every.slice(1)*k; if(every[0]==="w") d.setDate(d.getDate()+7*n); else d.setMonth(d.getMonth()+n); return ymd(d); }
+function repTrouve(staffId,ds,t,d,opt){ // même heure si possible, sinon l'heure la plus proche, sinon un jour voisin (±3 jours)
+  for(const dec of [0,1,-1,2,-2,3,-3]){
+    const x=toDate(ds,720); x.setDate(x.getDate()+dec); const dd=ymd(x);
+    if(toDate(dd,0).getTime()<Date.now()) continue;
+    const sl=freeSlots(staffId,dd,d,opt); if(!sl.length) continue;
+    const best=sl.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a);
+    return {ds:dd,t:best,decal:dec,autreHeure:best!==t};
+  }
+  return null;
+}
+function repPlan(){
+  const R=S.rep; if(!R.n||!S.date||S.time==null) return [];
+  const s=svcById(S.svc), t=totalOf(); const opt={pose:s.pose,court:s.court&&!S.opts.size};
+  return [...Array(R.n)].map((_,i)=>{ const cible=repDate(S.date,R.every,i+1); const f=repTrouve(s.s,cible,S.time,t.d,opt);
+    return {k:i+1,cible,f,on:!!f&&!R.off.has(i+1)}; });
+}
+function repCard(){
+  const R=S.rep, s=svcById(S.svc), plan=repPlan();
+  return `<details class="card" ${R.n?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">🔁 Réserver aussi mes prochains rendez-vous <span class="small muted" style="font-weight:400">· facultatif</span></summary>
+    <p class="small muted" style="margin:6px 0 8px">Même prestation avec ${esc(staffById(s.s).nom)}, à intervalle régulier. Pratique pour une couleur, une coupe ou une épilation qui reviennent.</p>
+    <div class="grid2"><div><label>Tous les</label><select onchange="S.rep.every=this.value;S.rep.off=new Set();render()">${REP_CHOIX.map(([v,l])=>`<option value="${v}" ${R.every===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div><label>Rendez-vous en plus</label><select onchange="S.rep.n=+this.value;S.rep.off=new Set();render()">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${R.n===n?"selected":""}>${n?n:"Aucun"}</option>`).join("")}</select></div></div>
+    ${plan.length?`<div style="margin-top:10px">${plan.map(p=>p.f?`<label class="chk"><input type="checkbox" ${p.on?"checked":""} onchange="this.checked?S.rep.off.delete(${p.k}):S.rep.off.add(${p.k});render()"><span class="grow">${(t=>t.charAt(0).toUpperCase()+t.slice(1))(fmtLong(p.f.ds))} à ${hm(p.f.t)}${p.f.decal||p.f.autreHeure?` <span class="small muted">(${p.f.decal?"jour le plus proche disponible":"heure la plus proche disponible"})</span>`:""}</span></label>`
+        :`<div class="chk" style="opacity:.6"><span class="grow">${(t=>t.charAt(0).toUpperCase()+t.slice(1))(fmtLong(p.cible))} : complet ou fermé autour de cette date. <span class="small">Voyez-le avec ${esc(staffById(s.s).nom)}.</span></span></div>`).join("")}
+      <p class="small muted" style="margin-top:6px">${plan.filter(p=>p.on).length} rendez-vous en plus seront réservés, avec le même code. Chacun s'annule séparément jusqu'à ${CONFIG.delaiAnnulationH} h avant.${S.combo?" Le soin chez Angélique n'est réservé que pour le premier rendez-vous.":""}</p></div>`:""}
+  </details>`;
+}
+async function submitBooking(e){
+  e.preventDefault(); S.err="";
+  const f=S.form; const s=svcById(S.svc); const t=totalOf();
+  if(normTel(f.tel).length<10){S.err="Numéro de téléphone incomplet.";render();return;}
+  // revérifier la disponibilité juste avant d'enregistrer
+  if(!bookSlots(S.date).includes(S.time)){S.err="Ce créneau vient d'être pris. Choisissez-en un autre.";S.step=2;S.time=null;render();return;}
+  const b={id:newId(),code:newCode(),staff:s.s,svc:s.id,prestation:s.n,groupe:s.g,
+    options:[...S.opts].map(id=>OPTIONS.find(x=>x.id===id).n),prix:t.p,duree:t.d,date:S.date,debut:S.time,
+    client:{nom:f.nom.trim(),tel:normTel(f.tel),email:f.email.trim()},note:f.note.trim(),rappel:!!f.rappel,
+    source:"en ligne",statut:"confirme",creeLe:new Date().toISOString()};
+  if(s.pose) b.pose=s.pose; if(s.court&&!S.opts.size) b.court=true;
+  let c=null;
+  if(S.combo){ const cs=svcById(S.combo), r=regleCombo(s);
+    c={id:newId(),code:b.code,staff:cs.s,svc:cs.id,prestation:cs.n,groupe:cs.g,options:[],prix:cs.p,duree:cs.d,date:S.date,debut:S.time+decal(r,cs),
+       client:b.client,note:(r.quand==="avant"?"Avant : ":"Pendant : ")+s.n+" avec Soizic",rappel:b.rappel,source:"en ligne",statut:"confirme",creeLe:b.creeLe,lienDe:b.id};
+    b.lie=c.id; }
+  try{ const plan=[]; await SB.rpc("reserver",{docs:c?[b,c]:[b]}).catch(e=>{ throw new Error(/creneau pris/.test(e.message)?"Ce créneau vient d'être pris. Choisissez-en un autre.":"Réservation impossible, réessayez."); });
+    mine=[b,...(c?[c]:[]),...mine.filter(x=>x.id!==b.id&&x.id!==(c&&c.id))]; await refreshAll();
+    const reps=[]; const opt={pose:s.pose,court:s.court&&!S.opts.size};
+    for(const p of plan){ if(!freeSlots(s.s,p.f.ds,t.d,opt).includes(p.f.t)) continue;
+      const r=Object.assign(JSON.parse(JSON.stringify(b)),{id:newId(),date:p.f.ds,debut:p.f.t,serie:b.id,creeLe:new Date().toISOString()}); delete r.lie;
+      await saveBooking(r); reps.push(r); }
+    S.done=b; S.doneCombo=c; S.doneRep=reps; S.rep={every:S.rep.every,n:0,off:new Set()}; S.form.note=""; render(); window.scrollTo(0,0); }
+  catch(err){ S.err=err.message; render(); }
+}
+
+function outlookLink(b,pro){
+  const a=toDate(b.date,b.debut), z=toDate(b.date,b.debut+b.duree);
+  const f=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":00";
+  return (pro?"https://outlook.office.com":"https://outlook.live.com")+"/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject="+encodeURIComponent(b.prestation+" — "+CONFIG.salon)+"&startdt="+f(a)+"&enddt="+f(z)+"&location="+encodeURIComponent(CONFIG.adresse)+"&body="+encodeURIComponent("Code de réservation : "+b.code+" — Tél. "+CONFIG.tel);
+}
+function openCal(id){
+  const b=docOf(id)||S.done; if(!b) return;
+  modal(`<h2>Ajouter à mon agenda</h2>
+   <p class="small muted">${esc(b.prestation)} — ${fmtLong(b.date)} à ${hm(b.debut)}</p>
+   <div style="display:grid;gap:10px;margin-top:12px">
+     <a class="btn ghost" href="${gcalLink(b)}" target="_blank" rel="noopener">Google Agenda <span class="small muted">(Android)</span></a>
+     <a class="btn ghost" href="${outlookLink(b,false)}" target="_blank" rel="noopener">Outlook <span class="small muted">(Hotmail, Outlook.com)</span></a>
+     <a class="btn ghost" href="${outlookLink(b,true)}" target="_blank" rel="noopener">Outlook <span class="small muted">(professionnel)</span></a>
+     <div class="small muted" style="padding:8px 4px">Agenda de l'iPhone : disponible dans la version définitive. Le rendez-vous s'ajoutera en un appui depuis l'e-mail de confirmation.</div>
+   </div>
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fermer</button></div>`);
+}
+function gcalLink(b){
+  const a=toDate(b.date,b.debut), z=toDate(b.date,b.debut+b.duree);
+  const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(b.prestation+" — "+CONFIG.salon)+"&dates="+f(a)+"/"+f(z)+"&ctz=Europe/Paris&location="+encodeURIComponent(CONFIG.adresse)+"&details="+encodeURIComponent("Code de réservation : "+b.code);
+}
+
+function suggestion(b){
+  if(staffById(b.staff).metier==="Coiffure" && ACTIFS.some(s=>s.id==="angelique")) return {staff:"angelique",titre:"Et pour vos sourcils ?",texte:"Angélique (Beauty A) est juste à côté : épilation des sourcils dès 7 €, en 20 minutes, avant ou après votre coiffure.",bouton:"Voir les soins d'Angélique"};
+  return {staff:"soizic",titre:"Envie d'une coupe ?",texte:"Soizic coiffe femmes, hommes et enfants au même endroit : coupe brushing dès 28 €.",bouton:"Voir les prestations de Soizic"};
+}
+function viewDone(){
+  const b=S.done;
+  return `<div class="card center" style="margin-top:22px">
+    <div class="ok-ico">✓</div><h2>C'est réservé !</h2>
+    <p><b>${esc(b.prestation)}</b>${b.options.length?" + "+esc(b.options.join(", ")):""}<br>${fmtLong(b.date)} à ${hm(b.debut)} avec ${esc(staffById(b.staff).nom)}
+    ${S.doneCombo?`<br><b>${esc(S.doneCombo.prestation)}</b> avec Angélique à ${hm(S.doneCombo.debut)}${S.doneCombo.debut<b.debut?", juste avant votre coiffure":", pendant la coupe"}`:""}
+    <br>${eur(b.prix+(S.doneCombo?S.doneCombo.prix:0))} à régler sur place</p>
+    ${S.doneRep&&S.doneRep.length?`<div class="card" style="text-align:left;background:var(--bg)"><b>🔁 Vos prochains rendez-vous</b>${S.doneRep.map(r=>`<div class="small" style="margin-top:4px">${(t=>t.charAt(0).toUpperCase()+t.slice(1))(fmtLong(r.date))} à ${hm(r.debut)}</div>`).join("")}<p class="small muted" style="margin:6px 0 0">Même code pour tous. Retrouvez-les dans « Mon RDV ».</p></div>`:""}
+    <div class="muted small">Votre code de réservation</div><div class="code">${esc(b.code)}</div>
+    <p class="small muted">Gardez-le : avec votre numéro de téléphone, il permet de retrouver ou d'annuler votre rendez-vous dans l'onglet « Mon RDV ».</p>
+    <div class="row" style="justify-content:center"><button class="btn ghost sm" onclick="openCal('${b.id}')">Ajouter à mon agenda</button>
+    <button class="btn sm" onclick="S.done=null;S.doneCombo=null;S.step=1;S.svc=null;S.date=null;S.time=null;S.opts=new Set();render()">Nouvelle réservation</button></div>
+    ${S.doneCombo?"":(()=>{const s=suggestion(b);return `<div class="card" style="text-align:left;margin-top:18px;background:var(--bg)"><b>${s.titre}</b><p class="small" style="margin:6px 0 10px">${s.texte}</p>
+      <button class="btn ghost sm" onclick="S.done=null;S.doneCombo=null;S.step=1;S.svc=null;S.date=null;S.time=null;S.opts=new Set();S.staffF='${s.staff}';render();window.scrollTo(0,0)">${s.bouton}</button></div>`;})()}
+    <p class="small muted" style="margin-top:16px">${CONFIG.adresse} · 1 place clientèle dans la cour (priorité PMR), sinon stationnement dans la rue · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CONFIG.adresse)}" target="_blank" rel="noopener">Itinéraire</a></p>
+  </div>`;
+}
+
+function horairesTexte(st){
+  const j=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+  return [1,2,3,4,5,6,0].filter(d=>st.horaires[d]).map(d=>`${j[d]} ${hm(st.horaires[d][0])}–${hm(st.horaires[d][1])}`).join(" · ");
+}
+function viewTeam(){
+  return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>
+   <div class="card row" style="flex-wrap:nowrap"><div style="font-size:34px;font-weight:700;font-family:'Cormorant Garamond',serif">${BOOKSY.note}</div><div>★★★★★<div class="small muted">${BOOKSY.nombre} avis sur Booksy · relevé du ${BOOKSY.releve} · <a href="${BOOKSY.url}" target="_blank" rel="noopener">voir sur Booksy</a></div></div></div>`+
+  EQUIPE.map(m=>{const st=staffById(m.staff);
+    return `<div class="card team ${themeOf(m.staff)}">
+      <div class="row" style="flex-wrap:nowrap">
+        ${m.photo?`<img class="avatar" src="${esc(m.photo)}" alt="${esc(m.nom)}">`:`<div class="avatar">${esc(m.nom[0])}</div>`}
+        <div style="flex:1"><h3>${esc(m.nom)}</h3><div class="muted small" style="font-weight:700;letter-spacing:1px;text-transform:uppercase">${esc(m.titre)}${m.marque?" · "+esc(m.marque):""}</div>
+        ${(()=>{const l=visibles().filter(r=>r.staff===m.staff),mo=moyenne(l);return mo?`<div class="small">${etoiles(mo)} ${fmtNote(mo)} · ${l.length} avis</div>`:"";})()}</div>
+      </div>
+      ${m.logo?`<img class="marque-logo" src="${esc(m.logo)}" alt="${esc(m.marque||"")}">`:""}
+      ${m.slogan?`<p class="center" style="font-family:'Cormorant Garamond',serif;font-size:19px;font-style:italic;margin:4px 0 8px">${esc(m.slogan)}</p>`:""}
+      ${m.bio?`<p>${esc(m.bio)}</p>`:`<p class="small muted"><i>Présentation à venir.</i></p>`}
+      <div class="small" style="font-weight:700;margin-top:6px">Spécialités</div>
+      <ul class="spec">${m.specialites.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="small muted">Présente : ${horairesTexte(st)}</div>
+      ${m.facebook?`<div class="small" style="margin-top:6px">Facebook : ${esc(m.facebook)}</div>`:""}
+      ${m.instagram?`<div class="small" style="margin-top:6px">Instagram : <a href="https://www.instagram.com/${esc(m.instagram)}/" target="_blank" rel="noopener">@${esc(m.instagram)}</a></div>`:""}
+      <button class="btn accent" style="width:100%;margin-top:12px" onclick="S.staffF='${m.staff}';S.step=1;S.done=null;go('reserver')">Réserver avec ${esc(m.nom)}</button>
+      ${memberVideos(m.staff)}
+      ${memberReviews(m.staff)}
+    </div>`;}).join("")+
+  `${STAFF.filter(s=>!s.actif&&s.annonce).map(s=>`<div class="card center"><h3>Bientôt</h3><p class="small muted">${s.metier==="Ongles"?"Une prothésiste ongulaire rejoindra prochainement le salon.":"Un nouveau talent en "+esc(s.metier.toLowerCase())+" rejoindra prochainement le salon."}</p></div>`).join("")}`+callCard(true)+`<p class="small muted" style="margin-top:14px">${NOTICE_AVIS}</p>`;
+}
+function viewPrices(){
+  return callCard()+gallery()+`<h2 style="margin-top:18px">Nos tarifs</h2><p class="small muted">Prix réglés sur place. Durées indicatives.</p>
+   <input class="search" placeholder="Rechercher une prestation…" value="${esc(S.q)}" oninput="S.q=this.value;render();setTimeout(()=>{const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)},0)">
+   ${serviceList(false)}
+   <details class="group" data-k="opts-t" ${S.q?"open":""}><summary><span>Options coiffure</span><span class="cnt">${OPTIONS.length} ›</span></summary>
+   ${OPTIONS.map(o=>`<div class="svc"><div><div class="n">${esc(o.n)}</div><div class="m">${dur(o.d)}</div></div><span class="p">+${eur(o.p)}</span></div>`).join("")}</details>
+   <div class="center" style="margin-top:18px"><button class="btn accent" onclick="go('reserver')">Prendre rendez-vous</button></div>`;
+}
+
+function reviewCard(r,pro){
+  const st=staffById(r.staff);
+  return `<div class="card ${r.statut==="masque"?"cx":""}" style="${r.statut==="masque"?"opacity:.55":""}">
+    <div class="spread"><b>${esc(r.prenom||"Client")}</b><span>${etoiles(r.note)}</span></div>
+    <div class="small muted">${esc(r.prestation)} · avec ${esc(st?st.nom:r.staff)} · ${new Date(r.creeLe).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}${r.statut==="masque"?" · masqué":""}</div>
+    ${r.texte?`<p style="margin:8px 0 0">${esc(r.texte)}</p>`:""}
+    ${r.reponse?`<div class="reply"><b>Réponse ${st?(/^[AEIOUYÉÈÂ]/i.test(st.nom)?"d'":"de ")+esc(st.nom):"de l'équipe"}</b><br>${esc(r.reponse)}</div>`:""}
+    ${pro?`<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="openReply('${r.id}')">${r.reponse?"Modifier la réponse":"Répondre"}</button>
+      <button class="btn ghost sm" onclick="toggleHide('${r.id}')">${r.statut==="masque"?"Réafficher":"Masquer"}</button></div>`:""}
+  </div>`;
+}
+function booksyCard(r){
+  return `<div class="card"><div class="spread"><b>${esc(r.prenom||"Cliente Booksy")}</b><span class="pill">Avis Booksy</span></div>
+      ${r.prestation?`<div class="small muted">${esc(r.prestation)}</div>`:""}<p style="margin:8px 0 0">« ${esc(r.texte)} »</p></div>`;
+}
+const NOTICE_AVIS = `Avis vérifiés : seuls les clients ayant eu un rendez-vous réservé ici peuvent déposer un avis, une seule fois par rendez-vous. Les avis ne sont ni rémunérés ni modifiés par le salon, qui peut y répondre. Un avis peut être masqué s'il est injurieux ou sans rapport avec la prestation. Les avis « Booksy » proviennent de notre page Booksy, recopiés sans modification ; ils ne sont pas comptés dans la note de l'appli.`;
+function memberVideos(staff){
+  const v=VIDEOS.filter(x=>x.staff===staff); if(!v.length) return "";
+  return `<div class="small" style="font-weight:700;margin:12px 0 6px">En vidéo</div><div class="reels">${v.map(x=>`
+    <figure class="reel"><video src="${esc(x.src)}" ${x.poster?`poster="${esc(x.poster)}"`:""} muted loop playsinline preload="metadata" onclick="toggleReel(this)"></video>
+    <span class="reel-son" aria-hidden="true">▶</span>${x.legende?`<figcaption>${esc(x.legende)}</figcaption>`:""}</figure>`).join("")}</div>`;
+}
+function toggleReel(v){
+  const b=v.parentNode.querySelector(".reel-son");
+  if(v.paused){ document.querySelectorAll(".reel video").forEach(o=>{if(o!==v){o.pause();o.muted=true;const s=o.parentNode.querySelector(".reel-son");if(s)s.textContent="▶";}});
+    v.muted=false; v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});}); b.textContent="🔊"; }
+  else { v.pause(); b.textContent="▶"; }
+}
+// Thèmes repérés automatiquement dans le texte des avis
+const THEMES = [
+  {label:"Douceur", re:/douce|douceur/i},
+  {label:"À l'écoute", re:/[ée]coute/i},
+  {label:"Professionnelle", re:/professionn/i},
+  {label:"Minutieuse", re:/minutie/i},
+  {label:"Gentillesse", re:/gentil|adorable/i},
+  {label:"Résultat parfait", re:/parfait|top|qualit[ée]|ravie du r[ée]sultat|magnifique/i},
+  {label:"Accueil", re:/accueil|à l.aise|agr[ée]able|papoter/i},
+  {label:"Détente", re:/d[ée]tente/i}
+];
+function memberSynth(staff){
+  const app=visibles().filter(r=>r.staff===staff), bk=BOOKSY.avis.filter(r=>r.staff===staff);
+  const textes=[...app.map(r=>r.texte||""),...bk.map(r=>r.texte||"")].filter(Boolean);
+  const n=app.length+bk.length; if(!n) return "";
+  const reco=textes.filter(t=>/recommand/i.test(t)).length;
+  const th=THEMES.map(t=>({label:t.label,n:textes.filter(x=>t.re.test(x)).length})).filter(t=>t.n>0).sort((a,b)=>b.n-a.n).slice(0,4);
+  const mo=moyenne(app);
+  return `<div class="synth">
+    <div class="spread"><b>Ce qu'en disent les clientes</b><span class="small">${mo?`${etoiles(mo)} ${fmtNote(mo)}`:`★★★★★ ${BOOKSY.note} (salon, Booksy)`}</span></div>
+    <div class="small" style="margin:4px 0 8px">${n} avis${reco?` · ${reco} la recommandent expressément`:""}</div>
+    <div class="chips">${th.map(t=>`<span class="chip">${esc(t.label)} <b>${t.n}</b></span>`).join("")}</div>
+  </div>`;
+}
+function memberReviews(staff){
+  const app=visibles().filter(r=>r.staff===staff), bk=BOOKSY.avis.filter(r=>r.staff===staff);
+  const all=[...app.map(r=>reviewCard(r,false)),...bk.map(booksyCard)];
+  if(!all.length) return "";
+  S.teamOpen=S.teamOpen||{}; const open=S.teamOpen[staff]; const shown=open?all:all.slice(0,2);
+  return `<div class="avis-zone">${memberSynth(staff)}<div class="small" style="font-weight:700;margin:12px 0 2px">Les avis (${all.length})</div>${shown.join("")}
+    ${all.length>2?`<button class="btn ghost sm" style="width:100%" onclick="S.teamOpen['${staff}']=${!open};render()">${open?"Réduire":"Voir les "+all.length+" avis"}</button>`:""}</div>`;
+}
+function viewReviews(){
+  const v=visibles(), m=moyenne(v);
+  const f=S.avisF||"all"; const list=v.filter(r=>f==="all"||r.staff===f);
+  let h=`<h2 style="margin-top:18px">Avis clients</h2>`;
+  if(m){
+    const dist=[5,4,3,2,1].map(n=>[n,v.filter(r=>r.note===n).length]);
+    h+=`<div class="card"><div class="row"><div style="font-size:40px;font-weight:700;font-family:'Cormorant Garamond',serif">${fmtNote(m)}</div><div>${etoiles(m)}<div class="small muted">${v.length} avis vérifié${v.length>1?"s":""}</div></div></div>
+      ${dist.map(([n,c])=>`<div class="row small" style="flex-wrap:nowrap;gap:8px;margin-top:4px"><span style="width:14px">${n}</span><div style="flex:1;height:6px;background:var(--soft);border-radius:4px"><div style="width:${v.length?c/v.length*100:0}%;height:6px;background:#111;border-radius:4px"></div></div><span style="width:20px;text-align:right">${c}</span></div>`).join("")}</div>`;
+    h+=`<div class="seg" style="margin:10px 0">${[["all","Tous"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${f===id?"on":""}" onclick="S.avisF='${id}';render()">${esc(n)}</button>`).join("")}</div>`;
+    h+=list.map(r=>reviewCard(r,false)).join("")||`<p class="muted center">Pas encore d'avis.</p>`;
+  }else h+=`<p class="muted">Pas encore d'avis déposés ici. Après votre rendez-vous, retrouvez-le dans « Mon RDV » pour laisser le vôtre.</p>`;
+  const bk=BOOKSY.avis.filter(r=>f==="all"||r.staff===f);
+  h+=`<h3 style="margin-top:22px">Sur Booksy</h3>
+    <div class="card"><div class="row"><div style="font-size:34px;font-weight:700;font-family:'Cormorant Garamond',serif">${BOOKSY.note}</div><div>★★★★★<div class="small muted">${BOOKSY.nombre} avis sur Booksy · relevé du ${BOOKSY.releve}</div></div></div>
+    <a class="small" href="${BOOKSY.url}" target="_blank" rel="noopener">Voir tous les avis sur Booksy</a></div>`+
+    bk.map(r=>`<div class="card"><div class="spread"><b>${esc(r.prenom||"Cliente Booksy")}</b><span class="pill">Avis Booksy</span></div>
+      <div class="small muted">${r.prestation?esc(r.prestation)+" · ":""}avec ${esc(staffById(r.staff).nom)}</div><p style="margin:8px 0 0">« ${esc(r.texte)} »</p></div>`).join("");
+  h+=`<p class="small muted" style="margin-top:14px">Avis vérifiés : seuls les clients ayant eu un rendez-vous réservé ici peuvent déposer un avis, une seule fois par rendez-vous. Les avis « Booksy » proviennent de notre page Booksy, recopiés sans modification ; ils ne sont pas comptés dans la note de l'appli. Les avis ne sont ni rémunérés ni modifiés par le salon, qui peut y répondre. Un avis peut être masqué s'il est injurieux ou sans rapport avec la prestation.</p>`;
+  return h;
+}
+function openReview(id){
+  const b=docOf(id); if(!b) return;
+  S.rv={note:0,texte:"",prenom:(b.client.nom||"").split(" ")[0]};
+  drawReview(b);
+}
+function drawReview(b){
+  const R=S.rv;
+  modal(`<h2>Votre avis</h2><p class="small muted">${esc(b.prestation)} avec ${esc(staffById(b.staff).nom)} — ${fmtLong(b.date)}</p>
+   <div class="starpick">${[1,2,3,4,5].map(n=>`<button type="button" class="${R.note>=n?"on":""}" onclick="S.rv.note=${n};drawReview(docOf('${b.id}'))" aria-label="${n} étoile${n>1?"s":""}">★</button>`).join("")}</div>
+   <label>Votre commentaire (facultatif)</label><textarea id="rv_t" oninput="S.rv.texte=this.value" placeholder="Accueil, résultat, ambiance…">${esc(R.texte)}</textarea>
+   <label>Prénom affiché</label><input id="rv_p" value="${esc(R.prenom)}" oninput="S.rv.prenom=this.value">
+   <div id="rv_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn accent" onclick="sendReview('${b.id}')">Publier</button></div>`);
+}
+async function sendReview(id){
+  const b=docOf(id); const R=S.rv;
+  if(!R.note){$("#rv_err").textContent="Choisissez une note de 1 à 5 étoiles.";return;}
+  const r={id:"a_"+b.id,rdv:b.id,staff:b.staff,prestation:b.prestation,note:R.note,texte:R.texte.trim().slice(0,1000),prenom:R.prenom.trim().slice(0,30)||"Client",statut:"publie",reponse:"",creeLe:new Date().toISOString()};
+  try{ await SB.rpc("deposer_avis",{doc:{rdv:b.id,note:R.note,texte:r.texte,prenom:r.prenom},p_tel:b.client.tel,p_code:b.code}); await refreshAll(); render();
+    modal(`<div class="center"><div class="ok-ico">✓</div><h2>Merci !</h2><p>Votre avis est publié.</p>
+      ${R.note>=4?`<p class="small muted">Vous pouvez aussi le partager sur Google : c'est ce qui aide le plus les nouvelles clientes à nous trouver.</p><a class="btn" href="${CONFIG.lienAvis}" target="_blank" rel="noopener">Laisser un avis Google</a>`:""}
+      <div style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button></div></div>`);
+  }catch(e){ $("#rv_err").textContent=e.message; }
+}
+function openReply(id){
+  const r=reviews.find(x=>x.id===id); if(!r) return;
+  modal(`<h2>Répondre à ${esc(r.prenom)}</h2><p>${etoiles(r.note)} ${esc(r.texte||"")}</p>
+   <label>Votre réponse (publique)</label><textarea id="rp_t">${esc(r.reponse||"")}</textarea><div id="rp_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button><button class="btn accent" onclick="saveReply('${id}')">Publier</button></div>`);
+}
+async function saveReply(id){
+  const r=JSON.parse(JSON.stringify(reviews.find(x=>x.id===id))); r.reponse=$("#rp_t").value.trim().slice(0,1000); r.reponduLe=new Date().toISOString();
+  try{ await saveReview(r); closeModal(); }catch(e){ $("#rp_err").textContent=e.message; }
+}
+async function toggleHide(id){
+  const r=JSON.parse(JSON.stringify(reviews.find(x=>x.id===id))); r.statut=r.statut==="masque"?"publie":"masque";
+  try{ await saveReview(r); }catch(e){ setStatus(e.message); }
+}
+function viewLookup(){
+  const L=S.lookup;
+  let h=`<h2 style="margin-top:18px">Retrouver mon rendez-vous</h2>
+   <form class="card" onsubmit="doLookup(event)">
+    <label>Téléphone utilisé à la réservation</label><input type="tel" value="${esc(L.tel)}" oninput="S.lookup.tel=this.value" required>
+    <label>Code de réservation</label><input value="${esc(L.code)}" oninput="S.lookup.code=this.value.toUpperCase()" maxlength="4" style="text-transform:uppercase;letter-spacing:3px" required>
+    ${L.err?`<div class="err">${esc(L.err)}</div>`:""}
+    <button class="btn" style="width:100%;margin-top:12px">Rechercher</button></form>`+callCard();
+  if(L.res){ for(const rid of [].concat(L.res)){
+    const b=docOf(rid); if(b){
+      const limit=toDate(b.date,b.debut).getTime()-CONFIG.delaiAnnulationH*3600000;
+      const canCx=active(b)&&Date.now()<limit;
+      h+=`<div class="card"><div class="spread"><h3>${esc(b.prestation)}</h3><span class="pill">${active(b)?"Confirmé":"Annulé"}</span></div>
+       <p>${fmtLong(b.date)} à ${hm(b.debut)} · ${dur(b.duree)}<br>avec ${esc(staffById(b.staff).nom)} · ${eur(b.prix)}
+       ${(()=>{const c=mine.find(x=>x.lienDe===b.id&&active(x));return c?`<br>+ ${esc(c.prestation)} avec ${esc(staffById(c.staff).nom)} à ${hm(c.debut)} · ${eur(c.prix)}`:"";})()}</p>
+       ${(()=>{ if(!active(b)) return ""; const passe=toDate(b.date,b.debut).getTime()<Date.now(); if(!passe) return ""; const dej=reviews.find(r=>r.rdv===b.id);
+          return dej?`<p class="small">Merci pour votre avis ${etoiles(dej.note)}</p>`:`<button class="btn accent sm" style="margin-bottom:8px" onclick="openReview('${b.id}')">Laisser un avis</button>`; })()}
+       ${active(b)&&toDate(b.date,b.debut).getTime()>Date.now()?`<div class="row"><button class="btn ghost sm" onclick="openCal('${b.id}')">Ajouter à mon agenda</button>
+       ${canCx?`<button class="btn warn sm" onclick="askCancel('${b.id}',false)">Annuler</button>`:`<span class="small muted">Annulation en ligne impossible à moins de ${CONFIG.delaiAnnulationH} h : ${staffById(b.staff).portable?`envoyez un SMS à ${esc(staffById(b.staff).nom)} au ${staffById(b.staff).portable} ou appelez`:`appelez`} le salon au ${CONFIG.tel}.</span>`}</div>`:""}</div>`;
+    }
+  } }
+  return h;
+}
+async function doLookup(e){
+  e.preventDefault(); const L=S.lookup; L.err=""; L.res=null;
+  try{ mine=await SB.rpc("retrouver",{p_tel:normTel(L.tel),p_code:L.code.trim().toUpperCase()}); }
+  catch(err){ L.err="Recherche impossible, réessayez."; render(); return; }
+  const tous=mine.filter(x=>!x.lienDe);
+  const now=Date.now(), fut=tous.filter(x=>toDate(x.date,x.debut).getTime()>=now).sort((a,c)=>toDate(a.date,a.debut)-toDate(c.date,c.debut)),
+        pas=tous.filter(x=>toDate(x.date,x.debut).getTime()<now).sort((a,c)=>toDate(c.date,c.debut)-toDate(a.date,a.debut));
+  if(tous.length) L.res=[...fut,...pas].map(x=>x.id); else L.err="Aucun rendez-vous trouvé avec ce numéro et ce code.";
+  render();
+}
+
+/* ---------- Espace pro ---------- */
+function lundiDe(ds){ const d=toDate(ds,720); const k=(d.getDay()+6)%7; d.setDate(d.getDate()-k); return ymd(d); }
+// ---- Vue Mois : calendrier du mois en haut, rendez-vous du jour choisi dessous (comme Booksy) ----
+function viewProSemaine(){
+  const P=S.pro, d=toDate(P.date,720), an=d.getFullYear(), mo=d.getMonth(), auj=ymd(new Date());
+  const staffs=P.staff==="all"?ACTIFS:[staffById(P.staff)];
+  const parJour={}; bookings.forEach(b=>{ if(active(b)&&b.source!=="blocage"&&staffs.some(s=>s.id===b.staff)) (parJour[b.date]=parJour[b.date]||[]).push(b); });
+  const nbJ=new Date(an,mo+1,0).getDate(), dec=(new Date(an,mo,1).getDay()+6)%7;
+  const versMois=n=>{ const x=new Date(an,mo+n,1); const t=new Date(); return (x.getFullYear()===t.getFullYear()&&x.getMonth()===t.getMonth())?ymd(t):ymd(x); };
+  let moisN=0, moisCA=0; for(let i=1;i<=nbJ;i++){ const r=parJour[an+"-"+pad(mo+1)+"-"+pad(i)]||[]; moisN+=r.length; moisCA+=r.reduce((s,b)=>s+(b.prix||0),0); }
+  const maj=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  let cells=""; for(let i=0;i<dec;i++) cells+=`<div></div>`;
+  for(let i=1;i<=nbJ;i++){ const ds=an+"-"+pad(mo+1)+"-"+pad(i), r=parJour[ds]||[], ouvert=staffs.some(s=>s.horaires[toDate(ds,720).getDay()]);
+    cells+=`<div class="mc ${ds===P.date?"on":""} ${ds===auj?"today":""} ${ouvert||r.length?"":"ferme"}" onclick="S.pro.date='${ds}';render()"><span class="mn">${i}</span>${r.length?`<span class="mdot">${r.length}</span>`:`<span class="mdot vide"></span>`}</div>`; }
+  const jr=(parJour[P.date]||[]).slice().sort((a,c)=>a.debut-c.debut), ca=jr.reduce((s,b)=>s+(b.prix||0),0);
+  const blocs=bookings.filter(b=>b.date===P.date&&active(b)&&b.source==="blocage"&&staffs.some(s=>s.id===b.staff)).sort((a,c)=>a.debut-c.debut);
+  return `<div class="spread" style="margin:14px 0 8px"><button class="btn sm ghost" onclick="S.pro.date='${versMois(-1)}';render()">‹</button>
+     <div class="center"><h3 style="text-transform:capitalize">${d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</h3><a href="#" class="small" onclick="S.pro.date='${auj}';render();return false">Aujourd'hui</a></div>
+     <button class="btn sm ghost" onclick="S.pro.date='${versMois(1)}';render()">›</button></div>
+   <div class="mgrid mhead">${["lun","mar","mer","jeu","ven","sam","dim"].map(j=>`<div>${j}</div>`).join("")}</div>
+   <div class="mgrid">${cells}</div>
+   <div class="small muted center" style="margin:8px 0">${moisN} rendez-vous ce mois-ci · ${eur(moisCA)} prévus</div>
+   <div class="spread" style="margin-top:14px"><h3>${maj(fmtLong(P.date))}</h3><span class="small muted">${jr.length} RDV · ${eur(ca)}</span></div>
+   ${planningJour(P.date,staffs)}${(setTimeout(()=>{try{majNavH()}catch(e){}},0),"")}
+   <button class="fab" aria-label="Nouveau rendez-vous" onclick="openAdd('rdv')">+</button>`;
+}
+function viewProSemaineOld(){
+  const P=S.pro; const lun=lundiDe(P.date); const jours=[...Array(7)].map((_,i)=>{const x=toDate(lun,720);x.setDate(x.getDate()+i);return ymd(x);});
+  const staffs = P.staff==="all" ? ACTIFS : [staffById(P.staff)];
+  const shiftW=n=>{const x=toDate(lun,720);x.setDate(x.getDate()+7*n);return ymd(x);};
+  const rdvDe=ds=>bookings.filter(b=>b.date===ds&&active(b)&&b.source!=="blocage"&&staffs.some(s=>s.id===b.staff)).sort((a,c)=>a.debut-c.debut);
+  const ouvert=ds=>staffs.reduce((m,s)=>{const hh=s.horaires[toDate(ds,720).getDay()];return m+(hh?hh[1]-hh[0]:0);},0);
+  // minutes réellement occupées (hors temps de pose)
+  const occupe=ds=>rdvDe(ds).reduce((m,b)=>m+segsActifs(b.debut,b.duree,b.pose).reduce((x,[a,z])=>x+z-a,0),0);
+  const tot={n:0,ca:0,occ:0,ouv:0}; jours.forEach(ds=>{const r=rdvDe(ds);tot.n+=r.length;tot.ca+=r.reduce((s,b)=>s+(b.prix||0),0);tot.occ+=occupe(ds);tot.ouv+=ouvert(ds);});
+  const pct=v=>Math.round(v*100);
+  const fin=toDate(jours[6],720);
+  let h=`<div class="spread" style="margin:14px 0 8px"><button class="btn sm ghost" onclick="S.pro.date='${shiftW(-1)}';render()">‹</button>
+     <div class="center"><h3>Semaine du ${toDate(lun,720).getDate()}${toDate(lun,720).getMonth()!==fin.getMonth()?" "+toDate(lun,720).toLocaleDateString("fr-FR",{month:"short"}):""} au ${fin.getDate()} ${fin.toLocaleDateString("fr-FR",{month:"long"})}</h3><a href="#" class="small" onclick="S.pro.date='${ymd(new Date())}';render();return false">Cette semaine</a></div>
+     <button class="btn sm ghost" onclick="S.pro.date='${shiftW(1)}';render()">›</button></div>
+   <div class="kpis"><div class="kpi"><b>${tot.n}</b><span>rendez-vous</span></div><div class="kpi"><b>${eur(tot.ca)}</b><span>CA prévu</span></div><div class="kpi"><b>${tot.ouv?pct(tot.occ/tot.ouv):0} %</b><span>remplissage</span></div></div>`;
+  jours.forEach(ds=>{
+    const ouv=ouvert(ds), r=rdvDe(ds), occ=occupe(ds), ca=r.reduce((s,b)=>s+(b.prix||0),0);
+    const titre=toDate(ds,720).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"});
+    if(!ouv && !r.length){ h+=`<div class="wk-day off"><span style="text-transform:capitalize">${titre}</span><span class="small muted">fermé</span></div>`; return; }
+    const tx=ouv?Math.min(1,occ/ouv):0;
+    h+=`<div class="wk-day" onclick="S.pro.date='${ds}';S.pro.vue='jour';render();window.scrollTo(0,0)">
+      <div class="spread"><b style="text-transform:capitalize">${titre}</b><span class="small">${r.length} RDV · ${eur(ca)}</span></div>
+      <div class="wk-bar"><span style="width:${pct(tx)}%"></span></div><div class="small muted">${pct(tx)} % rempli${ouv?` · ${dur(Math.max(0,ouv-occ))} de libre`:""}</div>
+      ${r.map(b=>`<div class="wk-rdv ${themeOf(b.staff)==="ba"?"ba":""}"><span>${hm(b.debut)}</span><span>${esc(b.client.nom)} · ${esc(b.prestation)}${P.staff==="all"?` <span class="muted">(${esc(staffById(b.staff).nom)})</span>`:""}</span></div>`).join("")}
+    </div>`;
+  });
+  h+=`<p class="small muted center">Touchez un jour pour l'ouvrir en détail.</p>`;
+  return h;
+}
+// ---- Planning de la journée : une colonne par prestataire ----
+const PXM=22/15; // pixels par minute (22 px le quart d'heure)
+function catEv(b){
+  if(themeOf(b.staff)==="ba") return "esthe";
+  const g=b.groupe||(svcById(b.svc)||{}).g||"";
+  if(/^Homme/.test(g)) return "homme"; if(/^Enfant/.test(g)) return "enfant"; if(/^Mèches/.test(g)) return "meches";
+  if(/^Lissage/.test(g)) return "lissage"; if(/^Cérémonie/.test(g)) return "ceremonie"; if(/^Ongles/.test(g)) return "ongles";
+  return "femme";
+}
+function lanes(evs){ // place côte à côte les rendez-vous qui se chevauchent
+  evs.sort((a,b)=>a.debut-b.debut||b.duree-a.duree); let grp=[],fin=-1; const out=[];
+  const flush=()=>{ const ln=[]; for(const e of grp){ let k=ln.findIndex(z=>z<=e.debut); if(k<0){k=ln.length;ln.push(0);} ln[k]=e.debut+e.duree; e._l=k; } grp.forEach(e=>e._n=ln.length); out.push(...grp); grp=[]; };
+  for(const e of evs){ if(e.debut>=fin&&grp.length) flush(); grp.push(e); fin=Math.max(fin,e.debut+e.duree); }
+  if(grp.length) flush(); return out;
+}
+function planningJour(ds,cols){
+  const dow=toDate(ds,720).getDay(); const hs=cols.map(c=>c.horaires[dow]).filter(Boolean);
+  const dayEvs=bookings.filter(b=>b.date===ds&&active(b)&&cols.some(c=>c.id===b.staff));
+  let a=8*60, z=20*60; // planning toujours affiché de 8h00 à 20h00
+  for(const b of dayEvs){ a=Math.min(a,b.debut); z=Math.max(z,b.debut+b.duree); }
+  a=Math.floor(a/60)*60; z=Math.ceil(z/60)*60; const H=(z-a)*PXM, y=m=>(m-a)*PXM;
+  let labels=""; for(let m=a;m<=z;m+=15) labels+=`<div class="${m%60?"":"h"}" style="top:${y(m)}px">${m%60?String(m%60):hm(m)}</div>`;
+  let hrs=""; for(let m=a+60;m<z;m+=60) hrs+=`<div class="pg-hour" style="top:${y(m)}px"></div>`;
+  const now=new Date(), nowM=now.getHours()*60+now.getMinutes(), estAuj=ds===ymd(now)&&nowM>=a&&nowM<=z;
+  const head=cols.map(c=>{const h=c.horaires[dow]; return `<div class="pg-ch">${c.logo?`<img src="${c.logo}" alt="">`:""}<div style="min-width:0"><b>${esc(c.nom)}</b><span>${h?hm(h[0])+" – "+hm(h[1]):"Repos"}</span></div></div>`;}).join("");
+  const body=cols.map(c=>{
+    const h=c.horaires[dow]; let off="";
+    if(!h) off+=`<div class="pg-off" style="top:0;height:${H}px"><span>Repos</span></div>`;
+    else{ if(h[0]>a) off+=`<div class="pg-off" style="top:0;height:${y(h[0])}px"></div>`; if(h[1]<z) off+=`<div class="pg-off" style="top:${y(h[1])}px;height:${H-y(h[1])}px"></div>`; }
+    const evs=dayEvs.filter(b=>b.staff===c.id);
+    for(const b of evs.filter(b=>b.source==="blocage")) off+=`<div class="pg-off" style="top:${y(b.debut)}px;height:${b.duree*PXM}px;cursor:pointer" onclick="event.stopPropagation();openRdv('${b.id}')"><span>${esc(b.note||"Bloqué")}</span></div>`;
+    const ev=lanes(evs.filter(b=>b.source!=="blocage").map(b=>Object.assign({},b))).map(b=>{
+      const ht=b.duree*PXM, w=100/b._n, small=ht<40;
+      const pose=b.pose?`<div class="pose" style="top:${b.pose.debut*PXM}px;height:${b.pose.duree*PXM}px"></div>`:"";
+      const lib=(themeOf(b.staff)==="ba"||!b.groupe?"":b.groupe.replace(/ \(.*\)/,"").replace(/^Femme · /,"")+" · ")+b.prestation;
+      return `<div class="pg-ev ev-${catEv(b)}" style="top:${y(b.debut)+1}px;height:${ht-2}px;left:calc(${w*b._l}% + 2px);width:calc(${w}% - 4px)" onclick="event.stopPropagation();openRdv('${b.id}')" title="${esc(b.client.nom+" · "+b.prestation)}">
+        ${pose}<div style="position:relative" class="${small?"one":""}"><span class="tt">${hm(b.debut)} – ${hm(b.debut+b.duree)}</span>${small?" ":""}<span class="${small?"":"nm"}">${b.source==="manuel"?"☎ ":""}${esc(b.client.nom)} • ${esc(lib)}</span>${b.pose&&ht>70?`<span class="ps">⏳ pose ${hm(b.debut+b.pose.debut)}–${hm(b.debut+b.pose.debut+b.pose.duree)}</span>`:""}</div></div>`;}).join("");
+    return `<div class="pg-col" style="height:${H}px" onclick="clicPlanning(event,'${c.id}','${ds}',${a})">${hrs}${off}${ev}${estAuj?`<div class="pg-now" style="top:${y(nowM)}px"></div>`:""}</div>`;
+  }).join("");
+  const cats=[...new Set(dayEvs.filter(b=>b.source!=="blocage").map(catEv))];
+  const nomsCat={femme:"Femme",homme:"Homme",enfant:"Enfant",meches:"Mèches",lissage:"Lissage",ceremonie:"Cérémonie",esthe:"Esthétique",ongles:"Ongles"};
+  return `<div class="pg"><div class="pg-head"><div class="pg-gut"></div>${head}</div>
+    <div class="pg-body"><div class="pg-labels" style="height:${H}px">${labels}</div>${body}</div></div>
+    ${cats.length?`<div class="pg-leg">${cats.map(k=>`<span class="ev-${k}">${nomsCat[k]}</span>`).join("")}<span style="background:#eee">Hachuré : fermé ou bloqué</span></div>`:""}
+    <p class="small muted" style="margin-top:6px">Touchez un espace libre pour ajouter un rendez-vous à cette heure, ou un rendez-vous pour voir le détail.</p>`;
+}
+function majNavH(){ const n=document.getElementById("tabs"); if(n) document.documentElement.style.setProperty("--navh",n.offsetHeight+"px"); }
+window.addEventListener("resize",()=>{try{majNavH()}catch(e){}});
+function clicPlanning(e,staff,ds,a){
+  const r=e.currentTarget.getBoundingClientRect(); const m=a+Math.floor((e.clientY-r.top)/PXM/15)*15;
+  openAdd("rdv",{staff,date:ds,debut:m});
+}
+function openRdv(id){
+  const b=docOf(id); if(!b) return; const st=staffById(b.staff), blk=b.source==="blocage";
+  const poseTxt=b.pose?(()=>{const a=b.debut+b.pose.debut,z=a+b.pose.duree,occ=bookings.filter(x=>active(x)&&x.id!==b.id&&x.staff===b.staff&&x.date===b.date&&x.debut<z&&x.debut+x.duree>a);
+     return `<div class="pose" style="margin-top:8px">⏳ Pose ${hm(a)}–${hm(z)} : ${occ.length?"vous y avez placé "+occ.map(x=>esc(x.client.nom||x.prestation)+" à "+hm(x.debut)).join(", "):"libre"}</div>`;})():"";
+  modal(`<h2>${blk?"Créneau bloqué":esc(b.client.nom)}</h2>
+    <p><b>${hm(b.debut)} – ${hm(b.debut+b.duree)}</b> · ${fmtLong(b.date)} · ${esc(st?st.nom:b.staff)}</p>
+    ${blk?`<p>${esc(b.note||"Sans motif")}</p>`:`<p>${esc(b.prestation)}${b.options&&b.options.length?" + "+esc(b.options.join(", ")):""} · ${eur(b.prix)}</p>
+    <p class="small">${b.client.tel?`<a href="tel:${esc(b.client.tel)}">📞 ${esc(b.client.tel)}</a> · <a href="sms:${esc(b.client.tel)}">SMS</a>`:"Pas de téléphone"}${b.client.email?" · "+esc(b.client.email):""}</p>
+    <p class="small muted">${b.source==="manuel"?"Ajouté par vous":"Réservé en ligne"}${b.code?" · code "+esc(b.code):""}</p>
+    ${b.note?`<p class="small">📝 ${esc(b.note)}</p>`:""}${poseTxt}`}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${!blk&&active(b)?`<button class="btn accent" onclick="openSuivant('${b.id}')">🔁 Prochain RDV</button>`:""}<button class="btn warn" onclick="askCancel('${b.id}',true)">${blk?"Débloquer":"Annuler le RDV"}</button></div>`);
+}
+/* ---------- Prochain rendez-vous, proposé à la caisse (espace pro) ---------- */
+function openSuivant(id){ S.nx={id,every:"w4",n:1,off:new Set()}; drawSuivant(); }
+function nxPlan(b){
+  const N=S.nx, opt={pose:b.pose,court:false,pro:true};
+  return [...Array(N.n)].map((_,i)=>{ const cible=repDate(b.date,N.every,i+1); const f=repTrouve(b.staff,cible,b.debut,b.duree,opt);
+    return {k:i+1,cible,f,on:!!f&&!N.off.has(i+1)}; });
+}
+function drawSuivant(){
+  const N=S.nx, b=bookings.find(x=>x.id===N.id); if(!b) return; const st=staffById(b.staff), plan=nxPlan(b);
+  const maj=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  const chip=(l,e,n)=>`<button type="button" class="${N.every===e&&N.n===n?"on":""}" onclick="S.nx.every='${e}';S.nx.n=${n};S.nx.off=new Set();drawSuivant()">${l}</button>`;
+  modal(`<h2>Prochain rendez-vous</h2>
+   <p class="small muted">${esc(b.client.nom)} · ${esc(b.prestation)} avec ${esc(st.nom)}<br>Rendez-vous d'aujourd'hui : ${fmtLong(b.date)} à ${hm(b.debut)}</p>
+   <div class="chips-sel" style="margin:8px 0">${chip("Dans 4 semaines","w4",1)}${chip("Le mois prochain","m1",1)}${chip("Tous les mois · 6 mois","m1",6)}${chip("Tous les 2 mois · 4 fois","m2",4)}</div>
+   <div class="grid2"><div><label>Tous les</label><select onchange="S.nx.every=this.value;S.nx.off=new Set();drawSuivant()">${REP_CHOIX.map(([v,l])=>`<option value="${v}" ${N.every===v?"selected":""}>${l}</option>`).join("")}</select></div>
+   <div><label>Nombre de rendez-vous</label><select onchange="S.nx.n=+this.value;S.nx.off=new Set();drawSuivant()">${[1,2,3,4,5,6,8,10,12].map(n=>`<option value="${n}" ${N.n===n?"selected":""}>${n}</option>`).join("")}</select></div></div>
+   <div style="margin-top:10px">${plan.map(p=>p.f?`<label class="chk"><input type="checkbox" ${p.on?"checked":""} onchange="this.checked?S.nx.off.delete(${p.k}):S.nx.off.add(${p.k});drawSuivant()"><span class="grow">${maj(fmtLong(p.f.ds))} à ${hm(p.f.t)}${p.f.decal||p.f.autreHeure?` <span class="small muted">(${p.f.decal?"jour le plus proche disponible":"heure la plus proche disponible"})</span>`:""}</span></label>`
+     :`<div class="chk" style="opacity:.6"><span class="grow">${maj(fmtLong(p.cible))} : complet ou fermé autour de cette date.</span></div>`).join("")}</div>
+   <p class="small muted" style="margin-top:8px">${plan.filter(p=>p.on).length} rendez-vous seront ajoutés avec le même code (${esc(b.code||"")}) : la cliente les retrouve dans « Mon RDV ».</p>
+   <div id="nx_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="openRdv('${b.id}')">Retour</button><button class="btn accent" ${plan.some(p=>p.on)?"":"disabled"} onclick="saveSuivant()">Réserver</button></div>`);
+}
+async function saveSuivant(){
+  const N=S.nx, b=bookings.find(x=>x.id===N.id); if(!b) return; const opt={pose:b.pose,court:false,pro:true}; const faits=[];
+  try{
+    for(const p of nxPlan(b).filter(p=>p.on)){
+      if(!freeSlots(b.staff,p.f.ds,b.duree,opt).includes(p.f.t)) continue;
+      const r=Object.assign(JSON.parse(JSON.stringify(b)),{id:newId(),date:p.f.ds,debut:p.f.t,serie:b.serie||b.id,statut:"confirme",creeLe:new Date().toISOString()});
+      delete r.lie; delete r.lienDe; delete r.annuleLe; delete r.annulePar;
+      await saveBooking(r); faits.push(r);
+    }
+    modal(`<div class="center"><div class="ok-ico">✓</div><h2>${faits.length} rendez-vous ajouté${faits.length>1?"s":""}</h2>
+      ${faits.map(r=>`<div class="small">${(t=>t.charAt(0).toUpperCase()+t.slice(1))(fmtLong(r.date))} à ${hm(r.debut)}</div>`).join("")}
+      <p class="small muted" style="margin-top:8px">Code ${esc(b.code||"")} · ${esc(b.client.nom)}</p>
+      <div style="margin-top:12px"><button class="btn" onclick="closeModal()">Fermer</button></div></div>`);
+  }catch(err){ const e=$("#nx_err"); if(e) e.textContent=err.message; }
+}
+function viewLogin(){
+  const L=S.login=S.login||{email:"",err:""};
+  return `<h2 style="margin-top:18px">Espace professionnel</h2><p class="small muted">Réservé à Soizic et Angélique.</p>
+  <form class="card" onsubmit="doLogin(event)"><label>Adresse e-mail</label><input type="email" id="lg_e" autocomplete="username" value="${esc(L.email)}" required>
+  <label>Mot de passe</label><input type="password" id="lg_p" autocomplete="current-password" required>
+  ${L.err?`<div class="err">${esc(L.err)}</div>`:""}<button class="btn accent" style="width:100%;margin-top:12px">Se connecter</button></form>`;
+}
+async function doLogin(e){
+  e.preventDefault(); const L=S.login; L.email=$("#lg_e").value.trim(); L.err="";
+  try{ await SB.login(L.email,$("#lg_p").value); await refreshAll(); }
+  catch(err){ L.err=err.message==="Invalid login credentials"?"Adresse ou mot de passe incorrect.":err.message; }
+  render();
+}
+function doLogout(){ SB.logout(); refreshAll().then(render); }
+function viewPro(){ if(!SB.pro) return viewLogin();
+  const P=S.pro; const d=toDate(P.date,720); P.vue=P.vue||"jour";
+  const list=bookings.filter(b=>b.date===P.date&&(P.staff==="all"||b.staff===P.staff)).sort((a,b)=>a.debut-b.debut);
+  const rdv=list.filter(b=>active(b)&&b.source!=="blocage");
+  const ca=rdv.reduce((s,b)=>s+(b.prix||0),0);
+  const minutes=rdv.reduce((s,b)=>s+b.duree,0);
+  const shift=n=>{const x=new Date(d);x.setDate(x.getDate()+n);return ymd(x);};
+  let h=`<div class="spread small muted" style="margin:10px 0"><span>Connecté : ${esc(SB.tok.email||"")}</span><a href="#" onclick="doLogout();return false">Se déconnecter</a></div>
+   ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
+   <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
+   <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"]].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
+  if(P.vue==="semaine") return h+viewProSemaine()+`<div class="row" style="margin:14px 0"><button class="btn accent sm" onclick="openAdd('rdv')">+ Rendez-vous</button><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>`;
+  const lun=lundiDe(P.date), jours=[...Array(7)].map((_,k)=>{const x=toDate(lun,720);x.setDate(x.getDate()+k);return ymd(x);});
+  const shiftW=n=>{const x=toDate(lun,720);x.setDate(x.getDate()+7*n);return ymd(x);};
+  const cols=P.staff==="all"?ACTIFS:[staffById(P.staff)];
+  const mois=toDate(P.date,720).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  h+=`
+   <div class="spread" style="margin:14px 0 2px"><button class="btn sm ghost" onclick="S.pro.date='${shiftW(-1)}';render()">‹</button>
+     <div class="center"><h3 style="margin:0">${P.date===ymd(new Date())?"Aujourd'hui":(t=>t.charAt(0).toUpperCase()+t.slice(1))(fmtLong(P.date))}</h3><span class="small muted" style="text-transform:capitalize">${mois}</span>${P.date!==ymd(new Date())?` · <a href="#" class="small" onclick="S.pro.date='${ymd(new Date())}';render();return false">Aujourd'hui</a>`:""}</div>
+     <button class="btn sm ghost" onclick="S.pro.date='${shiftW(1)}';render()">›</button></div>
+   <div class="wkstrip">${jours.map(ds=>{const x=toDate(ds,720), ouvert=cols.some(c=>c.horaires[x.getDay()]);
+     return `<div><div class="wd">${x.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}</div><div class="wn ${ds===ymd(new Date())?"today":""} ${ds===P.date?"on":""} ${ouvert?"":"ferme"}" onclick="S.pro.date='${ds}';render()">${x.getDate()}</div></div>`;}).join("")}</div>
+   <div class="small muted center" style="margin:6px 0">${rdv.length} rendez-vous · ${eur(ca)} prévus · ${dur(minutes)||"0 min"} occupé</div>
+   <div class="row" style="margin:8px 0;justify-content:center"><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>
+   ${planningJour(P.date,cols)}${(setTimeout(()=>{try{majNavH()}catch(e){}},0),"")}
+   <button class="fab" aria-label="Nouveau rendez-vous" onclick="openAdd('rdv')">+</button>`;
+  const ann=list.filter(b=>!active(b)&&b.source!=="blocage");
+  if(ann.length) h+=`<div class="small muted" style="margin-top:10px">Annulés ce jour : ${ann.map(b=>`${hm(b.debut)} ${esc(b.client.nom)} (${esc(staffById(b.staff).nom)})`).join(" · ")}</div>`;
+  // créneaux libérés à remplir
+  const lib=creneauxLiberes(P.staff==="all"?null:P.staff,0);
+  h+=`<h3 style="margin-top:22px">Créneaux libérés à remplir (${lib.length})</h3>`;
+  h+= lib.length ? lib.map(c=>{ const w=enAttentePour(c);
+    return `<div class="card lastmin" style="margin:8px 0"><div class="spread"><b>${fmtLong(c.date)} · ${hm(c.debut)}–${hm(c.debut+c.duree)}</b><span class="pill">${esc(staffById(c.staff).nom)}</span></div>
+      <div class="small" style="margin:6px 0">${w.length?`${w.length} cliente${w.length>1?"s":""} en liste d'attente à prévenir (SMS automatique dans la version définitive) :`:"Personne en liste d'attente pour ce jour."}</div>
+      ${w.map(a=>`<div class="spread small" style="padding:4px 0"><span>${esc(a.client.nom)} · ${esc(a.prestation)} · <a href="tel:${esc(a.client.tel)}">${esc(a.client.tel)}</a></span><button class="btn ghost sm" onclick="marquerPrevenue('${a.id}')">Prévenue ✓</button></div>`).join("")}
+      <button class="btn sm" style="margin-top:6px" onclick="partagerCreneau('${c.staff}','${c.date}',${c.debut},${c.duree})">Partager sur les réseaux</button></div>`;}).join("")
+    : `<p class="small muted">Aucun créneau libéré à venir.</p>`;
+  const wl=attente.filter(a=>a.statut==="attente"&&(P.staff==="all"||a.staff===P.staff)&&a.jours.some(d=>d>=ymd(new Date())));
+  h+=`<h3 style="margin-top:22px">Liste d'attente (${wl.length})</h3>`;
+  h+= wl.length ? wl.map(a=>`<div class="appt ${themeOf(a.staff)==="ba"?"ba":""}"><div class="spread"><b>${esc(a.client.nom)}</b><span class="pill">${esc(staffById(a.staff).nom)}</span></div>
+      <div class="small">${esc(a.prestation)} · ${dur(a.duree)} · <a href="tel:${esc(a.client.tel)}">${esc(a.client.tel)}</a></div>
+      <div class="small muted">Jours : ${a.jours.map(d=>toDate(d,720).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})).join(", ")}</div></div>`).join("")
+    : `<p class="small muted">Personne en liste d'attente.</p>`;
+  // aperçu des 7 prochains jours
+  const today=new Date(); today.setHours(0,0,0,0);
+  h+=`<h3 style="margin-top:22px">7 prochains jours</h3><div class="days">`+[...Array(7)].map((_,i)=>{const x=new Date(today);x.setDate(today.getDate()+i);const ds=ymd(x);
+    const n=bookings.filter(b=>b.date===ds&&active(b)&&b.source!=="blocage"&&(P.staff==="all"||b.staff===P.staff)).length;
+    return `<div class="day ${P.date===ds?"on":""}" onclick="S.pro.date='${ds}';render()"><div class="d1">${x.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}</div><div class="d2">${x.getDate()}</div><div class="d3">${n} RDV</div></div>`;}).join("")+`</div>`;
+  const av=reviews.filter(r=>P.staff==="all"||r.staff===P.staff).sort((a,b)=>a.creeLe<b.creeLe?1:-1);
+  h+=`<h3 style="margin-top:22px">Avis clients (${av.length})</h3>`;
+  h+= av.length? av.map(r=>reviewCard(r,true)).join("") : `<p class="small muted">Aucun avis pour l'instant.</p>`;
+  return h;
+}
+
+function openAttente(){
+  const s=svcById(S.svc), t=totalOf(), st=staffById(s.s); S.att=S.att||{jours:[],nom:S.form.nom||"",tel:S.form.tel||""};
+  const today=new Date(); today.setHours(0,0,0,0); const days=[];
+  for(let i=0;i<21&&days.length<12;i++){const d=new Date(today); d.setDate(today.getDate()+i); if(st.horaires[d.getDay()]) days.push(ymd(d));}
+  modal(`<h2>Liste d'attente</h2><p class="small muted">${esc(s.n)} avec ${esc(st.nom)} · ${dur(t.d)}</p>
+    <label>Les jours qui vous arrangent</label>
+    <div class="chips-sel">${days.map(ds=>`<button type="button" class="${S.att.jours.includes(ds)?"on":""}" onclick="toggleJourAtt('${ds}')">${toDate(ds,720).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</button>`).join("")}</div>
+    <label>Prénom et nom</label><input value="${esc(S.att.nom)}" oninput="S.att.nom=this.value">
+    <label>Téléphone portable</label><input type="tel" value="${esc(S.att.tel)}" oninput="S.att.tel=this.value">
+    <div id="att_err" class="err"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn accent" onclick="sendAttente()">M'inscrire</button></div>`);
+}
+function toggleJourAtt(ds){ const j=S.att.jours; const i=j.indexOf(ds); i>=0?j.splice(i,1):j.push(ds); openAttente(); }
+async function sendAttente(){
+  const s=svcById(S.svc), A=S.att;
+  if(!A.jours.length){$("#att_err").textContent="Choisissez au moins un jour.";return;}
+  if(!A.nom.trim()||normTel(A.tel).length<10){$("#att_err").textContent="Nom et téléphone complets, s'il vous plaît.";return;}
+  const a={id:"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),staff:s.s,svc:s.id,prestation:s.n,duree:totalOf().d,jours:A.jours.slice().sort(),
+    client:{nom:A.nom.trim(),tel:normTel(A.tel)},statut:"attente",creeLe:new Date().toISOString()};
+  try{ await SB.rpc("inscrire_attente",{doc:a}); S.att=null;
+    modal(`<div class="center"><div class="ok-ico">✓</div><h2>C'est noté</h2><p>Vous recevrez un SMS dès qu'une place se libère ${a.jours.length>1?"l'un des jours choisis":"ce jour-là"}. La première personne qui réserve prend la place.</p><button class="btn" onclick="closeModal()">Fermer</button></div>`);
+  }catch(e){ $("#att_err").textContent=e.message; }
+}
+async function marquerPrevenue(id){
+  const a=JSON.parse(JSON.stringify(attente.find(x=>x.id===id))); a.statut="prevenue"; a.prevenueLe=new Date().toISOString();
+  try{ await saveAttente(a); }catch(e){ setStatus(e.message); }
+}
+function texteCreneau(c){
+  const st=staffById(c.staff);
+  return `⚡ Créneau libéré ${fmtLong(c.date)} à ${hm(c.debut)} avec ${st.nom} ! Réservez vite sur notre appli ou au ${CONFIG.tel}. ${CONFIG.adresse}`;
+}
+function visuelCreneau(c){
+  const st=staffById(c.staff), cv=document.createElement("canvas"); cv.width=1080; cv.height=1920; const x=cv.getContext("2d");
+  const ba=themeOf(c.staff)==="ba";
+  const g=x.createLinearGradient(0,0,1080,1920); if(ba){g.addColorStop(0,"#fbf4f1");g.addColorStop(1,"#e9d3cb");}else{g.addColorStop(0,"#4a4a4a");g.addColorStop(1,"#111");}
+  x.fillStyle=g; x.fillRect(0,0,1080,1920);
+  const fg=ba?"#8a5a3c":"#fff"; x.fillStyle=fg; x.textAlign="center";
+  x.font="bold 110px Georgia,serif"; x.fillText("Créneau",540,640); x.fillText("libéré !",540,770);
+  const jour=fmtLong(c.date); x.font="64px Calibri,Carlito,sans-serif"; x.fillText(jour.charAt(0).toUpperCase()+jour.slice(1),540,960);
+  x.font="bold 150px Calibri,Carlito,sans-serif"; x.fillText(hm(c.debut),540,1140);
+  x.font="56px Calibri,Carlito,sans-serif"; x.fillText("avec "+st.nom,540,1260);
+  x.font="44px Calibri,Carlito,sans-serif"; x.fillText("Réservez vite · "+CONFIG.tel,540,1520); x.fillText("5 rue de Wervicq · Comines",540,1590);
+  const img=new Image(); const out=document.getElementById("vis_out");
+  img.onload=()=>{ const w=ba?360:300, hh=ba?w*img.height/img.width:300; x.drawImage(img,540-w/2,190,w,hh); if(out) out.src=cv.toDataURL("image/png"); };
+  img.onerror=()=>{ if(out) out.src=cv.toDataURL("image/png"); };
+  img.src=st.logo||"logo-carre.png";
+  return cv;
+}
+function partagerCreneau(staff,date,debut,duree){
+  const c={staff,date,debut,duree};
+  modal(`<h2>Partager ce créneau</h2>
+    <p class="small muted">Appui long sur l'image pour l'enregistrer, puis publiez-la en story Instagram ou Facebook.</p>
+    <img id="vis_out" alt="Visuel du créneau libéré" style="width:100%;max-width:260px;display:block;margin:8px auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.2)">
+    <label>Texte à coller avec la publication</label><textarea id="vis_txt" readonly>${esc(texteCreneau(c))}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost sm" onclick="copierTexte(this)">Copier le texte</button><button class="btn sm" onclick="closeModal()">Fermer</button></div>`);
+  visuelCreneau(c);
+}
+function copierTexte(btn){ try{ navigator.clipboard.writeText($("#vis_txt").value).then(()=>btn.textContent="Texte copié ✓",()=>btn.textContent="Copie impossible"); }catch(e){ btn.textContent="Copie impossible"; } }
+function modal(html){ $("#modalHost").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function openQR(){
+  modal(`<div class="center"><img src="logo-carre.png" alt="Soizic" style="width:64px;height:64px;margin:0 auto 6px;display:block">
+    <h2>Réserver en ligne</h2><p class="small muted">Scannez avec l'appareil photo du téléphone</p>
+    <img src="qr.png" alt="QR code de réservation" style="width:100%;max-width:300px;margin:8px auto;display:block">
+    <div class="small muted" style="word-break:break-all;margin:6px 0 12px">${esc(CONFIG.lien)}</div>
+    <div class="row" style="justify-content:center"><button class="btn ghost sm" onclick="copyLien(this)">Copier le lien</button><button class="btn sm" onclick="closeModal()">Fermer</button></div></div>`);
+}
+function copyLien(btn){
+  try{ navigator.clipboard.writeText(CONFIG.lien).then(()=>{btn.textContent="Lien copié ✓";},()=>{btn.textContent="Copie impossible";}); }catch(e){ btn.textContent="Copie impossible"; }
+}
+function closeModal(){ $("#modalHost").innerHTML=""; }
+
+function openAdd(kind,pre){
+  pre=pre||{}; const P=S.pro; const st=pre.staff||(P.staff==="all"?STAFF[0].id:P.staff);
+  const opts=t=>[...Array(48)].map((_,i)=>{const m=7*60+i*15;return m<=21*60?`<option value="${m}" ${m===t?"selected":""}>${hm(m)}</option>`:"";}).join("");
+  modal(`<h2>${kind==="rdv"?"Nouveau rendez-vous":"Bloquer un créneau"}</h2>
+   <form onsubmit="saveAdd(event,'${kind}')">
+    <div class="grid2"><div><label>Prestataire</label><select id="a_staff" onchange="fillSvc()">${ACTIFS.map(s=>`<option value="${s.id}" ${s.id===st?"selected":""}>${esc(s.nom)}</option>`).join("")}</select></div>
+    <div><label>Date</label><input id="a_date" type="date" value="${pre.date||P.date}" required></div></div>
+    ${kind==="rdv"?`<div class="grid2"><div><label>Début</label><select id="a_start">${opts(pre.debut||540)}</select></div>
+    <div><label>Durée (auto)</label><select id="a_dur">${[15,30,45,60,90,120,180,240,300,480].map(m=>`<option value="${m}">${dur(m)}</option>`).join("")}</select></div></div>`
+    :`<div class="grid2"><div><label>Début</label><select id="a_start" onchange="blkSync('start')">${opts(pre.debut||540)}</select></div>
+    <div><label>Fin</label><select id="a_end" onchange="blkSync('end')">${optsFin((pre.debut||540)+60)}</select></div></div>
+    <div class="spread" style="margin-top:6px"><span class="small muted" id="a_blkdur">Durée : 1 h</span><button type="button" class="btn sm ghost" onclick="blkJournee()">Journée entière</button></div>`}
+    ${kind==="rdv"?`<label>Prestation</label><select id="a_svc" onchange="syncDur()"></select>
+      <label>Nom du client *</label><input id="a_nom" required>
+      <label>Téléphone</label><input id="a_tel" type="tel">
+      <label>Note</label><input id="a_note" placeholder="Ex. : pris par téléphone">
+      <div class="grid2"><div><label>Répéter</label><select id="a_rep"><option value="">Non</option>${REP_CHOIX.map(([v,l])=>`<option value="${v}">Tous les ${l}</option>`).join("")}</select></div>
+      <div><label>Rendez-vous en plus</label><select id="a_repn">${[1,2,3,4,5,6,8,10,12].map(n=>`<option value="${n}" ${n===3?"selected":""}>${n}</option>`).join("")}</select></div></div>`
+     :`<label>Motif</label><input id="a_note" placeholder="Pause déjeuner, formation, congé…">`}
+    <div id="a_err" class="err"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn ghost" onclick="closeModal()">Fermer</button><button class="btn accent">Enregistrer</button></div>
+   </form>`);
+  if(kind==="rdv") fillSvc();
+}
+function optsFin(t){ let h=""; for(let m=7*60+15;m<=22*60;m+=15) h+=`<option value="${m}" ${m===t?"selected":""}>${hm(m)}</option>`; return h; }
+function blkSync(src){
+  const a=$("#a_start"), z=$("#a_end"); if(!a||!z) return;
+  if(src==="start"){ const fin=Math.min(+a.value+(+z.dataset.dur||60),22*60); z.value=fin; }
+  if(+z.value<=+a.value) z.value=Math.min(+a.value+15,22*60);
+  const dd=+z.value - +a.value; z.dataset.dur=dd;
+  $("#a_blkdur").textContent="Durée : "+dur(dd); $("#a_err").textContent="";
+}
+function blkJournee(){
+  const a=8*60, z=20*60; $("#a_start").value=a; $("#a_end").value=z;
+  $("#a_end").dataset.dur=z-a; $("#a_blkdur").textContent="Durée : "+dur(z-a)+" (toute la journée, 8h00–20h00)";
+  if(!$("#a_note").value) $("#a_note").value="Absente";
+}
+function fillSvc(){
+  const sel=$("#a_svc"); if(!sel) return; const st=$("#a_staff").value;
+  sel.innerHTML=SERVICES.filter(s=>s.s===st).map(s=>`<option value="${s.id}">${esc(s.g)} — ${esc(s.n)} (${eur(s.p)})</option>`).join("");
+  syncDur();
+}
+function syncDur(){
+  const s=svcById($("#a_svc").value); const dsel=$("#a_dur");
+  if(![...dsel.options].some(o=>+o.value===s.d)) dsel.insertAdjacentHTML("afterbegin",`<option value="${s.d}">${dur(s.d)}</option>`);
+  dsel.value=s.d;
+}
+async function saveAdd(e,kind){
+  e.preventDefault();
+  const staff=$("#a_staff").value, date=$("#a_date").value, debut=+$("#a_start").value;
+  const duree = kind==="rdv" ? +$("#a_dur").value : (+$("#a_end").value - debut);
+  if(kind!=="rdv" && !(duree>0)){ $("#a_err").textContent="L'heure de fin doit être après l'heure de début."; return; }
+  const svcSel = kind==="rdv" ? svcById($("#a_svc").value) : null;
+  const pose = svcSel && svcSel.pose && duree>=svcSel.pose.debut+svcSel.pose.duree ? svcSel.pose : null;
+  // Aucun blocage côté pro : la prestataire place ses rendez-vous comme elle veut (ex. une coupe pendant une couleur).
+  let b={id:newId(),staff,date,debut,duree,statut:"confirme",creeLe:new Date().toISOString(),note:($("#a_note").value||"").trim()};
+  if(kind==="rdv"){
+    const s=svcById($("#a_svc").value);
+    Object.assign(b,{code:newCode(),svc:s.id,prestation:s.n,groupe:s.g,options:[],prix:s.p,client:{nom:$("#a_nom").value.trim(),tel:normTel($("#a_tel").value),email:""},source:"manuel",rappel:false});
+    if(pose) b.pose=pose; if(s.court) b.court=true;
+  }else Object.assign(b,{source:"blocage",prestation:"Blocage",prix:0,client:{nom:"",tel:"",email:""},options:[]});
+  try{ await saveBooking(b);
+    const every=kind==="rdv"&&$("#a_rep")?$("#a_rep").value:"";
+    if(every){ const st=staffById(staff); const n=+$("#a_repn").value;
+      for(let k=1;k<=n;k++){ let d=repDate(date,every,k); for(let g=0;g<7&&!st.horaires[toDate(d,720).getDay()];g++){const x=toDate(d,720);x.setDate(x.getDate()+1);d=ymd(x);}
+        const r=Object.assign(JSON.parse(JSON.stringify(b)),{id:newId(),date:d,serie:b.id,creeLe:new Date().toISOString()}); await saveBooking(r); } }
+    closeModal(); S.pro.date=date; render(); }
+  catch(err){ $("#a_err").textContent=err.message; }
+}
+function askCancel(id,pro){
+  const b=docOf(id); if(!b) return;
+  modal(`<h2>${b.source==="blocage"?"Débloquer ce créneau ?":"Annuler ce rendez-vous ?"}</h2>
+   <p>${esc(b.prestation)} — ${fmtLong(b.date)} à ${hm(b.debut)}</p><div id="c_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Retour</button><button class="btn warn" onclick="doCancel('${id}',${pro})">Confirmer</button></div>`);
+}
+async function doCancel(id,pro){
+  const b=docOf(id); if(!b) return;
+  try{
+    if(pro){ const nb=JSON.parse(JSON.stringify(b)); nb.statut="annule"; nb.annuleLe=new Date().toISOString(); nb.annulePar="salon"; await saveBooking(nb); }
+    else{ await SB.rpc("annuler_client",{p_id:id,p_tel:b.client.tel,p_code:b.code}); mine=await SB.rpc("retrouver",{p_tel:b.client.tel,p_code:b.code}); await refreshAll(); }
+    closeModal(); render();
+  }catch(err){ const e=$("#c_err"); if(e) e.textContent=/24 h/.test(err.message)?"Annulation en ligne impossible à moins de 24 h : appelez le salon.":err.message; }
+}
+
+route();
+initStore();
+</script>
+</body>
+</html>
+
+</body></html>
