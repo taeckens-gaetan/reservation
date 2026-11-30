@@ -272,6 +272,7 @@ textarea{min-height:70px;resize:vertical}
 .mc.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .mc.on .mn{color:#fff}
 .mc.on .mdot{background:#fff;color:var(--accent)}
+.cartes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.cartes img{width:100%;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.25);display:block}
 .seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
 .seg button{flex:1;border:0;background:transparent;padding:7px 10px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -931,6 +932,26 @@ function dlIcs(id){
   a.href=u; a.download="rendez-vous-soizic.ics"; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},4000);
 }
+// Cartes de visite dans l'onglet « Équipe » : images recto/verso + fiche contact (.vcf) à ajouter au téléphone
+const CARTES = {
+  soizic:    {fn:"Soizic", org:"Soizic Coiffure & Esthétique", titre:"Coiffeuse · Barbier", mobile:"+33695190200", insta:"soizic_coiffure"},
+  angelique: {fn:"Angélique", org:"Beauty A", titre:"Esthéticienne", mobile:"+33767356896", insta:"beauty_a59560"}
+};
+function saveFile(txt,mime,nom){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios){ window.location.href="data:"+mime+";charset=utf-8,"+encodeURIComponent(txt); return; }
+  const u=URL.createObjectURL(new Blob([txt],{type:mime+";charset=utf-8"})), a=document.createElement("a");
+  a.href=u; a.download=nom; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},4000);
+}
+function dlVcf(staff){
+  const c=CARTES[staff]; if(!c) return;
+  const e=t=>String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,");
+  const v=["BEGIN:VCARD","VERSION:3.0","N:;"+e(c.fn)+";;;","FN:"+e(c.fn),"ORG:"+e(c.org),"TITLE:"+e(c.titre),
+    "TEL;TYPE=CELL:"+c.mobile,"TEL;TYPE=WORK,VOICE:+33953909553",
+    "ADR;TYPE=WORK:;;5 rue de Wervicq;Comines;;59560;France","URL:"+CONFIG.lien,
+    "X-SOCIALPROFILE;type=instagram:https://www.instagram.com/"+c.insta+"/","END:VCARD"].join("\r\n");
+  saveFile(v,"text/vcard","contact-"+staff+".vcf");
+}
 function gcalLink(b){
   const a=toDate(b.date,b.debut), z=toDate(b.date,b.debut+b.duree);
   const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
@@ -982,6 +1003,7 @@ function viewTeam(){
       <div class="small muted">Présente : ${horairesTexte(st)}</div>
       ${m.facebook?`<div class="small" style="margin-top:6px">Facebook : ${esc(m.facebook)}</div>`:""}
       ${m.instagram?`<div class="small" style="margin-top:6px">Instagram : <a href="https://www.instagram.com/${esc(m.instagram)}/" target="_blank" rel="noopener">@${esc(m.instagram)}</a></div>`:""}
+      ${CARTES[m.staff]?`<div class="small" style="font-weight:700;margin-top:12px">Carte de visite</div><div class="cartes"><img src="cartes/${m.staff}-recto.png" alt="Carte de visite, recto" loading="lazy"><img src="cartes/${m.staff}-verso.png" alt="Carte de visite, verso" loading="lazy"></div><div class="row"><a class="btn ghost sm" href="cartes/${m.staff}-recto.png" download="carte-${m.staff}-recto.png">Enregistrer le recto</a><a class="btn ghost sm" href="cartes/${m.staff}-verso.png" download="carte-${m.staff}-verso.png">Enregistrer le verso</a><button class="btn ghost sm" onclick="dlVcf('${m.staff}')">Ajouter aux contacts</button></div>`:""}
       <button class="btn accent" style="width:100%;margin-top:12px" onclick="S.staffF='${m.staff}';S.step=1;S.done=null;go('reserver')">Réserver avec ${esc(m.nom)}</button>
       ${memberVideos(m.staff)}
       ${memberReviews(m.staff)}
