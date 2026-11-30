@@ -802,9 +802,9 @@ function viewBook(){
    <form onsubmit="submitBooking(event)">
      <label>Prénom et nom *</label><input required autocomplete="name" value="${esc(f.nom)}" oninput="S.form.nom=this.value">
      <label>Téléphone portable *</label><input required type="tel" autocomplete="tel" value="${esc(f.tel)}" oninput="S.form.tel=this.value" placeholder="06 12 34 56 78">
-     <label>E-mail (facultatif : l'envoi de la confirmation par e-mail arrive bientôt)</label><input type="email" autocomplete="email" value="${esc(f.email)}" oninput="S.form.email=this.value">
+     
      <label>Une précision pour ${esc(staffById(s.s).nom)} ?</label><textarea oninput="S.form.note=this.value" placeholder="Ex. : cheveux très épais, allergie à un produit, photo d'inspiration à montrer…">${esc(f.note)}</textarea>
-     <label class="chk" style="border:0"><input type="checkbox" ${f.rappel?"checked":""} onchange="S.form.rappel=this.checked"><span class="grow small">Je souhaite un rappel par SMS (service bientôt disponible : pensez à noter votre rendez-vous)</span></label>
+     <label class="chk" style="border:0"><input type="checkbox" ${f.rappel?"checked":""} onchange="S.form.rappel=this.checked"><span class="grow small">Je souhaite recevoir un SMS de confirmation et un rappel la veille du rendez-vous</span></label>
      <p class="small muted">Pas de compte, pas d'application à installer, pas de code SMS. Annulation gratuite jusqu'à ${CONFIG.delaiAnnulationH} h avant. Vos données servent uniquement à la gestion de vos rendez-vous.</p>
      ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
      <button class="btn accent" style="width:100%;margin-top:8px" type="submit">Confirmer le rendez-vous</button>
@@ -878,6 +878,7 @@ async function submitBooking(e){
     b.lie=c.id; }
   try{ const plan=[]; await SB.rpc("reserver",{docs:c?[b,c]:[b]}).catch(e=>{ throw new Error(/creneau pris/.test(e.message)?"Ce créneau vient d'être pris. Choisissez-en un autre.":"Réservation impossible, réessayez."); });
     mine=[b,...(c?[c]:[]),...mine.filter(x=>x.id!==b.id&&x.id!==(c&&c.id))]; await refreshAll();
+    if(b.rappel) fetch(SUPA.url+"/functions/v1/sms",{method:"POST",headers:{apikey:SUPA.key,"Content-Type":"application/json"},body:JSON.stringify({action:"confirmation",id:b.id,tel:b.client.tel,code:b.code})}).catch(()=>{});
     const reps=[]; const opt={pose:s.pose,court:s.court&&!S.opts.size};
     for(const p of plan){ if(!freeSlots(s.s,p.f.ds,t.d,opt).includes(p.f.t)) continue;
       const r=Object.assign(JSON.parse(JSON.stringify(b)),{id:newId(),date:p.f.ds,debut:p.f.t,serie:b.id,creeLe:new Date().toISOString()}); delete r.lie;
@@ -940,6 +941,7 @@ function viewDone(){
     <p><b>${esc(b.prestation)}</b>${b.options.length?" + "+esc(b.options.join(", ")):""}<br>${fmtLong(b.date)} à ${hm(b.debut)} avec ${esc(staffById(b.staff).nom)}
     ${S.doneCombo?`<br><b>${esc(S.doneCombo.prestation)}</b> avec Angélique à ${hm(S.doneCombo.debut)}${S.doneCombo.debut<b.debut?", juste avant votre coiffure":", pendant la coupe"}`:""}
     <br>${eur(b.prix+(S.doneCombo?S.doneCombo.prix:0))} à régler sur place</p>
+    ${b.rappel&&/^0[67]/.test(b.client.tel)?`<p class="small muted">Un SMS de confirmation vous est envoyé. Un rappel suivra la veille.</p>`:""}
     ${S.doneRep&&S.doneRep.length?`<div class="card" style="text-align:left;background:var(--bg)"><b>🔁 Vos prochains rendez-vous</b>${S.doneRep.map(r=>`<div class="small" style="margin-top:4px">${(t=>t.charAt(0).toUpperCase()+t.slice(1))(fmtLong(r.date))} à ${hm(r.debut)}</div>`).join("")}<p class="small muted" style="margin:6px 0 0">Même code pour tous. Retrouvez-les dans « Mon RDV ».</p></div>`:""}
     <div class="muted small">Votre code de réservation</div><div class="code">${esc(b.code)}</div>
     <p class="small muted">Gardez-le : avec votre numéro de téléphone, il permet de retrouver ou d'annuler votre rendez-vous dans l'onglet « Mon RDV ».</p>
