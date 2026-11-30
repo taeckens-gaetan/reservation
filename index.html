@@ -248,6 +248,7 @@ textarea{min-height:70px;resize:vertical}
 .ev-ceremonie{background:#d2b6ea;color:#38195a;border-left-color:#8a5cc0}
 .ev-esthe{background:#f2d8ce;color:#6b3f27;border-left-color:#a07050}
 .ev-ongles{background:#d4e8f8;color:#123b5c;border-left-color:#4b8cc4}
+.pg-ev,.pg-off[data-evid]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pg-ev.drag,.pg-off.drag{opacity:.85;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9;cursor:grabbing}
 .pg-now{position:absolute;left:0;right:0;border-top:2px solid #d0263a;z-index:4;pointer-events:none}
 .pg-now:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:#d0263a}
 .fab{position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;background:#111;color:#fff;font-size:32px;line-height:56px;text-align:center;border:none;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:20;cursor:pointer}
@@ -545,7 +546,7 @@ const SB = {
   rpc(fn,args){ return SB.call("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})}); },
   upsert(t,doc){ return SB.call("/rest/v1/"+t,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:doc.id,data:doc,updated_at:new Date().toISOString()})}); }
 };
-function docOf(id){ return (S.done&&S.done.id===id?S.done:null)||(S.doneCombo&&S.doneCombo.id===id?S.doneCombo:null)||mine.find(x=>x.id===id)||docOf(id); }
+function docOf(id){ return (S.done&&S.done.id===id?S.done:null)||(S.doneCombo&&S.doneCombo.id===id?S.doneCombo:null)||mine.find(x=>x.id===id)||bookings.find(x=>x.id===id); }
 let lastSig="";
 async function refreshAll(){
   try{
@@ -1256,14 +1257,14 @@ function planningJour(ds,cols){
     if(!h) off+=`<div class="pg-off" style="top:0;height:${H}px"><span>Repos</span></div>`;
     else{ if(h[0]>a) off+=`<div class="pg-off" style="top:0;height:${y(h[0])}px"></div>`; if(h[1]<z) off+=`<div class="pg-off" style="top:${y(h[1])}px;height:${H-y(h[1])}px"></div>`; }
     const evs=dayEvs.filter(b=>b.staff===c.id);
-    for(const b of evs.filter(b=>b.source==="blocage")) off+=`<div class="pg-off" style="top:${y(b.debut)}px;height:${b.duree*PXM}px;cursor:pointer" onclick="event.stopPropagation();openRdv('${b.id}')"><span>${esc(b.note||"Bloqué")}</span></div>`;
+    for(const b of evs.filter(b=>b.source==="blocage")) off+=`<div class="pg-off" data-evid="${b.id}" data-debut="${b.debut}" data-dur="${b.duree}" style="top:${y(b.debut)}px;height:${b.duree*PXM}px;cursor:pointer" onclick="event.stopPropagation();openRdv('${b.id}')"><span>${esc(b.note||"Bloqué")}</span></div>`;
     const ev=lanes(evs.filter(b=>b.source!=="blocage").map(b=>Object.assign({},b))).map(b=>{
       const ht=b.duree*PXM, w=100/b._n, small=ht<40;
       const pose=b.pose?`<div class="pose" style="top:${b.pose.debut*PXM}px;height:${b.pose.duree*PXM}px"></div>`:"";
       const lib=(themeOf(b.staff)==="ba"||!b.groupe?"":b.groupe.replace(/ \(.*\)/,"").replace(/^Femme · /,"")+" · ")+b.prestation;
-      return `<div class="pg-ev ev-${catEv(b)}" style="top:${y(b.debut)+1}px;height:${ht-2}px;left:calc(${w*b._l}% + 2px);width:calc(${w}% - 4px)" onclick="event.stopPropagation();openRdv('${b.id}')" title="${esc(b.client.nom+" · "+b.prestation)}">
+      return `<div class="pg-ev ev-${catEv(b)}" data-evid="${b.id}" data-debut="${b.debut}" data-dur="${b.duree}" style="top:${y(b.debut)+1}px;height:${ht-2}px;left:calc(${w*b._l}% + 2px);width:calc(${w}% - 4px)" onclick="event.stopPropagation();openRdv('${b.id}')" title="${esc(b.client.nom+" · "+b.prestation)}">
         ${pose}<div style="position:relative" class="${small?"one":""}"><span class="tt">${hm(b.debut)} – ${hm(b.debut+b.duree)}</span>${small?" ":""}<span class="${small?"":"nm"}">${b.source==="manuel"?"☎ ":""}${esc(b.client.nom)} • ${esc(lib)}</span>${b.pose&&ht>70?`<span class="ps">⏳ pose ${hm(b.debut+b.pose.debut)}–${hm(b.debut+b.pose.debut+b.pose.duree)}</span>`:""}</div></div>`;}).join("");
-    return `<div class="pg-col" style="height:${H}px" onclick="clicPlanning(event,'${c.id}','${ds}',${a})">${hrs}${off}${ev}${estAuj?`<div class="pg-now" style="top:${y(nowM)}px"></div>`:""}</div>`;
+    return `<div class="pg-col" data-a="${a}" data-staff="${c.id}" style="height:${H}px" onclick="clicPlanning(event,'${c.id}','${ds}',${a})">${hrs}${off}${ev}${estAuj?`<div class="pg-now" style="top:${y(nowM)}px"></div>`:""}</div>`;
   }).join("");
   const cats=[...new Set(dayEvs.filter(b=>b.source!=="blocage").map(catEv))];
   const nomsCat={femme:"Femme",homme:"Homme",enfant:"Enfant",meches:"Mèches",lissage:"Lissage",ceremonie:"Cérémonie",esthe:"Esthétique",ongles:"Ongles"};
@@ -1288,7 +1289,7 @@ function openRdv(id){
     <p class="small">${b.client.tel?`<a href="tel:${esc(b.client.tel)}">📞 ${esc(b.client.tel)}</a> · <a href="sms:${esc(b.client.tel)}">SMS</a>`:"Pas de téléphone"}${b.client.email?" · "+esc(b.client.email):""}</p>
     <p class="small muted">${b.source==="manuel"?"Ajouté par vous":"Réservé en ligne"}${b.code?" · code "+esc(b.code):""}</p>
     ${b.note?`<p class="small">📝 ${esc(b.note)}</p>`:""}${poseTxt}`}
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${!blk&&active(b)?`<button class="btn accent" onclick="openSuivant('${b.id}')">🔁 Prochain RDV</button>`:""}<button class="btn warn" onclick="askCancel('${b.id}',true)">${blk?"Débloquer":"Annuler le RDV"}</button></div>`);
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${!blk&&active(b)?`<button class="btn accent" onclick="openSuivant('${b.id}')">🔁 Prochain RDV</button>`:""}<button class="btn ghost" onclick="openEdit('${b.id}')">✏️ Modifier / déplacer</button><button class="btn warn" onclick="askCancel('${b.id}',true)">${blk?"Débloquer":"Annuler le RDV"}</button></div>`);
 }
 /* ---------- Prochain rendez-vous, proposé à la caisse (espace pro) ---------- */
 function openSuivant(id){ S.nx={id,every:"w4",n:1,off:new Set()}; drawSuivant(); }
@@ -1535,6 +1536,50 @@ async function saveAdd(e,kind){
     closeModal(); S.pro.date=date; render(); }
   catch(err){ $("#a_err").textContent=err.message; }
 }
+/* ---------- Espace pro : modifier / déplacer / supprimer un rendez-vous ---------- */
+function openEdit(id){
+  const b=docOf(id); if(!b) return; const blk=b.source==="blocage";
+  const opts=t=>[...Array(60)].map((_,i)=>{const m=7*60+i*15;return m<=22*60?`<option value="${m}" ${m===t?"selected":""}>${hm(m)}</option>`:"";}).join("");
+  const durs=[...new Set([15,30,45,60,90,120,180,240,300,480,720,b.duree])].sort((x,y)=>x-y);
+  modal(`<h2>${blk?"Modifier le blocage":"Modifier / déplacer le RDV"}</h2>
+   <form onsubmit="saveEdit(event,'${b.id}')">
+    <div class="grid2"><div><label>Prestataire</label><select id="e_staff">${ACTIFS.map(s=>`<option value="${s.id}" ${s.id===b.staff?"selected":""}>${esc(s.nom)}</option>`).join("")}</select></div>
+    <div><label>Date</label><input id="e_date" type="date" value="${b.date}" required></div></div>
+    <div class="grid2"><div><label>Début</label><select id="e_start">${opts(b.debut)}</select></div>
+    <div><label>Durée</label><select id="e_dur">${durs.map(m=>`<option value="${m}" ${m===b.duree?"selected":""}>${dur(m)}</option>`).join("")}</select></div></div>
+    ${blk?`<label>Motif</label><input id="e_note" value="${esc(b.note||"")}">`
+     :`<label>Nom du client *</label><input id="e_nom" value="${esc(b.client.nom||"")}" required>
+       <label>Téléphone</label><input id="e_tel" type="tel" value="${esc(b.client.tel||"")}">
+       <label>Note</label><input id="e_note" value="${esc(b.note||"")}">
+       <p class="small muted" style="margin-top:6px">Prestation : ${esc(b.prestation)} (${eur(b.prix)}). Pour en changer, annulez ce RDV et créez-en un nouveau.</p>`}
+    <div id="e_err" class="err"></div>
+    <div class="row" style="margin-top:14px;justify-content:space-between"><button type="button" class="btn warn sm" onclick="askDelete('${b.id}')">🗑 Supprimer</button>
+     <span class="row"><button type="button" class="btn ghost" onclick="openRdv('${b.id}')">Retour</button><button class="btn accent">Enregistrer</button></span></div>
+   </form>`);
+}
+async function saveEdit(e,id){
+  e.preventDefault(); const b=docOf(id); if(!b) return; const blk=b.source==="blocage";
+  const nb=JSON.parse(JSON.stringify(b));
+  nb.staff=$("#e_staff").value; nb.date=$("#e_date").value; nb.debut=+$("#e_start").value; nb.duree=+$("#e_dur").value;
+  nb.note=($("#e_note").value||"").trim();
+  if(!blk){ nb.client=Object.assign({},nb.client,{nom:$("#e_nom").value.trim(),tel:normTel($("#e_tel").value)}); }
+  nb.modifieLe=new Date().toISOString();
+  try{ await saveBooking(nb); closeModal(); S.pro.date=nb.date; render(); }
+  catch(err){ $("#e_err").textContent=err.message; }
+}
+function askDelete(id){
+  const b=docOf(id); if(!b) return;
+  modal(`<h2>Supprimer définitivement ?</h2>
+   <p>${esc(b.client&&b.client.nom||b.prestation)} — ${fmtLong(b.date)} à ${hm(b.debut)}</p>
+   <p class="small muted">Le RDV disparaît de l'agenda sans laisser de trace. Pour libérer le créneau en gardant l'historique, utilisez « Annuler le RDV ».</p><div id="c_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="openRdv('${id}')">Retour</button><button class="btn warn" onclick="doDelete('${id}')">Supprimer</button></div>`);
+}
+async function doDelete(id){
+  if(!SB.pro){ $("#c_err").textContent="Connexion à l'espace pro requise."; return; }
+  try{ await SB.call("/rest/v1/rdv?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{Prefer:"return=minimal"}});
+    bookings=bookings.filter(x=>x.id!==id); idxDirty(); closeModal(); render(); }
+  catch(err){ $("#c_err").textContent="Suppression impossible, réessayez."; }
+}
 function askCancel(id,pro){
   const b=docOf(id); if(!b) return;
   modal(`<h2>${b.source==="blocage"?"Débloquer ce créneau ?":"Annuler ce rendez-vous ?"}</h2>
@@ -1549,6 +1594,46 @@ async function doCancel(id,pro){
     closeModal(); render();
   }catch(err){ const e=$("#c_err"); if(e) e.textContent=/24 h/.test(err.message)?"Annulation en ligne impossible à moins de 24 h : appelez le salon.":err.message; }
 }
+
+/* ---------- Espace pro : glisser un rendez-vous dans l'agenda du jour (souris, ou doigt après appui long) ---------- */
+(function(){
+  let D=null, noClick=0;
+  const snap=v=>Math.round(v/15)*15;
+  function colOf(el){ return el.closest(".pg-col"); }
+  function lab(el,d,f){ const t=el.querySelector(".tt"); if(t) t.textContent=hm(d)+" – "+hm(d+f); }
+  document.addEventListener("pointerdown",e=>{
+    if(!SB.pro||D||(e.pointerType==="mouse"&&e.button!==0)) return;
+    const el=e.target.closest&&e.target.closest("[data-evid]"); if(!el) return;
+    const col=colOf(el); if(!col) return;
+    D={el,col,id:el.dataset.evid,sx:e.clientX,sy:e.clientY,deb:+el.dataset.debut,dur:+el.dataset.dur,a:+col.dataset.a,top0:parseFloat(el.style.top),armed:false,cur:+el.dataset.debut,touch:e.pointerType!=="mouse"};
+    if(D.touch) D.timer=setTimeout(()=>{ if(D&&!D.armed) arm(); },350);
+  });
+  function arm(){ D.armed=true; D.el.classList.add("drag"); if(navigator.vibrate) try{navigator.vibrate(15);}catch(x){} }
+  document.addEventListener("pointermove",e=>{
+    if(!D) return; const dy=e.clientY-D.sy;
+    if(!D.armed){
+      if(D.touch){ if(Math.abs(dy)>8||Math.abs(e.clientX-D.sx)>8){ clearTimeout(D.timer); D=null; } return; }
+      if(Math.abs(dy)<5) return; arm();
+    }
+    let nd=D.deb+snap(dy/PXM); nd=Math.max(7*60,Math.min(nd,22*60-D.dur));
+    D.cur=nd; D.el.style.top=(D.top0+(nd-D.deb)*PXM)+"px"; lab(D.el,nd,D.dur);
+  });
+  document.addEventListener("touchmove",e=>{ if(D&&D.armed&&e.cancelable) e.preventDefault(); },{passive:false});
+  async function end(cancel){
+    if(!D) return; clearTimeout(D.timer); const d=D; D=null;
+    if(!d.armed) return;
+    d.el.classList.remove("drag"); noClick=Date.now()+400;
+    if(cancel||d.cur===d.deb){ render(); return; }
+    const b=docOf(d.id); if(!b){ render(); return; }
+    const nb=JSON.parse(JSON.stringify(b)); nb.debut=d.cur; nb.modifieLe=new Date().toISOString();
+    try{ await saveBooking(nb); }
+    catch(err){ alert("Déplacement impossible : "+err.message); render(); }
+  }
+  document.addEventListener("pointerup",()=>end(false));
+  document.addEventListener("pointercancel",()=>end(true));
+  document.addEventListener("click",e=>{ if(Date.now()<noClick){ e.stopPropagation(); e.preventDefault(); } },true);
+  document.addEventListener("contextmenu",e=>{ if(D&&D.armed) e.preventDefault(); });
+})();
 
 route();
 initStore();
