@@ -551,12 +551,13 @@ let lastSig="";
 async function refreshAll(){
   try{
     if(SB.pro){
-      const since=ymd(new Date(Date.now()-30*864e5));
+      const since=ymd(new Date(Date.now()-400*864e5));
       const [r,a,w]=await Promise.all([
         SB.call("/rest/v1/rdv?select=id,data&limit=5000&"+encodeURIComponent("data->>date")+"=gte."+since),
         SB.call("/rest/v1/avis?select=id,data&limit=2000"),
         SB.call("/rest/v1/attente?select=id,data&limit=2000")]);
       bookings=r.map(rowDoc); reviews=a.map(rowDoc); attente=w.map(rowDoc);
+      try{ clientsDocs=(await SB.call("/rest/v1/clients?select=id,data&limit=10000")).map(rowDoc); }catch(e){ /* table clients pas encore créée */ }
     }else{
       const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
       bookings=r; reviews=a.map(rowDoc); attente=[];
@@ -1352,7 +1353,8 @@ function viewPro(){ if(!SB.pro) return viewLogin();
   let h=`<div class="spread small muted" style="margin:10px 0"><span>Connecté : ${esc(SB.tok.email||"")}</span><a href="#" onclick="doLogout();return false">Se déconnecter</a></div>
    ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
    <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
-   <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"]].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
+   <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"]].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
+  if(P.vue==="clients") return h+viewClients();
   if(P.vue==="semaine") return h+viewProSemaine()+`<div class="row" style="margin:14px 0"><button class="btn accent sm" onclick="openAdd('rdv')">+ Rendez-vous</button><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>`;
   const lun=lundiDe(P.date), jours=[...Array(7)].map((_,k)=>{const x=toDate(lun,720);x.setDate(x.getDate()+k);return ymd(x);});
   const shiftW=n=>{const x=toDate(lun,720);x.setDate(x.getDate()+7*n);return ymd(x);};
@@ -1647,6 +1649,170 @@ async function doCancel(id,pro){
   document.addEventListener("click",e=>{ if(Date.now()<noClick){ e.stopPropagation(); e.preventDefault(); } },true);
   document.addEventListener("contextmenu",e=>{ if(D&&D.armed) e.preventDefault(); });
 })();
+
+/* ---------- Espace pro : liste des clientes (déduite des RDV + table clients, import Booksy) ---------- */
+let clientsDocs=[];
+const cKey=(tel,nom)=>tel?tel:"n:"+String(nom||"").trim().toLowerCase();
+const cNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function listeClients(){
+  const m=new Map();
+  const get=(tel,nom)=>{ const k=cKey(tel,nom); if(!m.has(k)) m.set(k,{key:k,tel:tel||"",nom:nom||"",email:"",note:"",docId:null,rdv:[]}); return m.get(k); };
+  for(const d of clientsDocs){ const tel=normTel(d.tel); const c=get(tel,d.nom); c.docId=d.id; c.nom=d.nom||c.nom; c.email=d.email||""; c.note=d.note||""; }
+  for(const b of bookings){
+    if(b.source==="blocage"||b.lienDe||!b.client||!(b.client.nom||b.client.tel)) continue;
+    const tel=normTel(b.client.tel); const c=get(tel,b.client.nom); c.rdv.push(b);
+  }
+  const auj=ymd(new Date());
+  for(const c of m.values()){
+    c.rdv.sort((a,z)=>(z.date+String(z.debut).padStart(4,"0"))<(a.date+String(a.debut).padStart(4,"0"))?-1:1);
+    const dern=c.rdv[0]; if(dern&&dern.client.nom&&!c.docId) c.nom=dern.client.nom;
+    if(!c.email&&dern&&dern.client.email) c.email=dern.client.email;
+    c.nbVisites=c.rdv.filter(b=>active(b)&&b.date<=auj).length;
+    c.derniere=(c.rdv.find(b=>active(b)&&b.date<=auj)||{}).date||"";
+    c.prochain=[...c.rdv].reverse().find(b=>active(b)&&b.date>auj)||null;
+  }
+  return [...m.values()].sort((a,z)=>cNorm(a.nom).localeCompare(cNorm(z.nom)));
+}
+function viewClients(){
+  const q=S.pro.q||"";
+  return `<div class="spread" style="margin:14px 0 8px"><h3 style="margin:0">Clientes</h3><span class="row"><button class="btn ghost sm" onclick="openImport()">Importer</button><button class="btn accent sm" onclick="openClient(null)">+ Cliente</button></span></div>
+   <input id="cl_q" type="search" placeholder="Rechercher un nom ou un téléphone" value="${esc(q)}" oninput="S.pro.q=this.value;drawClients()" style="margin-bottom:8px">
+   <div id="cl_list">${clientsHtml(q)}</div>`;
+}
+function clientsHtml(q){
+  const all=listeClients(), t=cNorm(q).trim(), td=normTel(q);
+  const L=!t?all:all.filter(c=>cNorm(c.nom).includes(t)||(td.length>=3&&c.tel.includes(td)));
+  if(!L.length) return `<p class="small muted">${all.length?"Aucune cliente ne correspond.":"Aucune cliente pour l'instant. Elles apparaissent ici dès le premier RDV, ou par « Importer »."}</p>`;
+  return `<div class="small muted" style="margin:4px 0">${L.length} cliente${L.length>1?"s":""}${t?" trouvée"+(L.length>1?"s":""):""}</div>`+L.slice(0,300).map(c=>
+    `<div class="appt" style="cursor:pointer" onclick="openClient('${esc(c.key).replace(/'/g,"&#39;")}')"><div class="spread"><b>${esc(c.nom||"Sans nom")}</b><span class="small muted">${c.nbVisites} visite${c.nbVisites>1?"s":""}</span></div>
+     <div class="small muted">${esc(c.tel||"Pas de téléphone")}${c.derniere?" · dernière : "+toDate(c.derniere,720).toLocaleDateString("fr-FR"):""}${c.prochain?" · prochain : "+toDate(c.prochain.date,720).toLocaleDateString("fr-FR"):""}</div></div>`).join("")
+    +(L.length>300?`<p class="small muted">Affinez la recherche pour voir les ${L.length-300} autres.</p>`:"");
+}
+function drawClients(){ const e=$("#cl_list"); if(e) e.innerHTML=clientsHtml(S.pro.q||""); }
+function clientByKey(k){ return listeClients().find(c=>c.key===k); }
+function openClient(k){
+  if(k===null){ editClient(null); return; }
+  const c=clientByKey(k); if(!c) return;
+  const kk=esc(c.key).replace(/'/g,"&#39;");
+  modal(`<h2>${esc(c.nom||"Sans nom")}</h2>
+   <p class="small">${c.tel?`<a href="tel:${esc(c.tel)}">📞 ${esc(c.tel)}</a> · <a href="sms:${esc(c.tel)}">SMS</a>`:"Pas de téléphone"}${c.email?" · "+esc(c.email):""}</p>
+   ${c.note?`<p class="small">📝 ${esc(c.note)}</p>`:""}
+   <div class="row" style="margin:8px 0"><button class="btn accent sm" onclick="rdvPour('${kk}')">+ Nouveau RDV</button><button class="btn ghost sm" onclick="editClient('${kk}')">✏️ Modifier</button><button class="btn ghost sm" onclick="mergeClient('${kk}')">Fusionner</button></div>
+   <h3 style="margin:12px 0 4px">Historique (${c.rdv.length})</h3>
+   <div style="max-height:40vh;overflow:auto">${c.rdv.length?c.rdv.map(b=>`<div class="small" style="padding:5px 0;border-top:1px solid #eee;cursor:pointer" onclick="openRdv('${b.id}')"><b>${toDate(b.date,720).toLocaleDateString("fr-FR")} ${hm(b.debut)}</b> · ${esc(b.prestation)} · ${esc((staffById(b.staff)||{}).nom||b.staff)}${active(b)?"":" · <span class=\"muted\">annulé</span>"}</div>`).join(""):`<p class="small muted">Aucun rendez-vous.</p>`}</div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button></div>`);
+}
+function rdvPour(k){
+  const c=clientByKey(k); if(!c) return;
+  openAdd("rdv",{date:S.pro.date}); const n=$("#a_nom"), t=$("#a_tel"); if(n) n.value=c.nom; if(t) t.value=c.tel;
+}
+function editClient(k){
+  const c=k===null?{nom:"",tel:"",email:"",note:"",rdv:[]}:clientByKey(k); if(!c) return;
+  const kk=k===null?"":esc(c.key).replace(/'/g,"&#39;");
+  modal(`<h2>${k===null?"Nouvelle cliente":"Modifier la cliente"}</h2>
+   <form onsubmit="saveClient(event,'${kk}')">
+    <label>Nom *</label><input id="k_nom" value="${esc(c.nom)}" required>
+    <label>Téléphone</label><input id="k_tel" type="tel" value="${esc(c.tel)}">
+    <label>E-mail</label><input id="k_email" type="email" value="${esc(c.email)}">
+    <label>Note (allergies, habitudes…)</label><input id="k_note" value="${esc(c.note)}">
+    ${k!==null&&c.rdv.length?`<p class="small muted" style="margin-top:6px">Le nom et le téléphone seront aussi corrigés sur ses ${c.rdv.length} rendez-vous.</p>`:""}
+    <div id="k_err" class="err"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn ghost" onclick="${k===null?"closeModal()":"openClient('"+kk+"')"}">Retour</button><button class="btn accent">Enregistrer</button></div>
+   </form>`);
+}
+async function majRdvClient(c,nom,tel){
+  for(const b of c.rdv){ if(b.client.nom===nom&&normTel(b.client.tel)===tel) continue;
+    const nb=JSON.parse(JSON.stringify(b)); nb.client=Object.assign({},nb.client,{nom,tel});
+    await SB.upsert("rdv",nb); const i=bookings.findIndex(x=>x.id===b.id); if(i>=0) bookings[i]=nb; }
+  idxDirty();
+}
+async function saveDocClient(docId,d){
+  const doc=Object.assign({id:docId||"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},d);
+  await SB.upsert("clients",doc); const i=clientsDocs.findIndex(x=>x.id===doc.id); if(i>=0) clientsDocs[i]=doc; else clientsDocs.push(doc); return doc.id;
+}
+async function saveClient(e,k){
+  e.preventDefault(); const old=k?clientByKey(k):null;
+  const nom=$("#k_nom").value.trim(), tel=normTel($("#k_tel").value), email=$("#k_email").value.trim(), note=$("#k_note").value.trim();
+  const clash=listeClients().find(x=>x.key===cKey(tel,nom)&&(!old||x.key!==old.key));
+  if(clash){ $("#k_err").textContent="Cette cliente existe déjà ("+(clash.nom||clash.tel)+"). Utilisez « Fusionner »."; return; }
+  try{
+    await saveDocClient(old&&old.docId,{nom,tel,email,note,creeLe:new Date().toISOString()});
+    if(old) await majRdvClient(old,nom,tel);
+    closeModal(); render();
+  }catch(err){ $("#k_err").textContent=/clients/.test(err.message||"")||err.status===404?"Table « clients » absente : exécutez supabase_04_clients.sql.":"Enregistrement impossible, réessayez."; }
+}
+function mergeClient(k){
+  const c=clientByKey(k); if(!c) return; const kk=esc(c.key).replace(/'/g,"&#39;");
+  modal(`<h2>Fusionner</h2>
+   <p class="small">Les doublons de <b>${esc(c.nom)}</b> : choisissez la fiche à absorber. Ses rendez-vous passeront sur ${esc(c.nom)} (${esc(c.tel||"sans téléphone")}) et l'autre fiche disparaîtra.</p>
+   <input id="m_q" type="search" placeholder="Rechercher la fiche en double" oninput="mergeList('${kk}')">
+   <div id="m_list" style="max-height:40vh;overflow:auto;margin-top:6px"></div><div id="m_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="openClient('${kk}')">Retour</button></div>`);
+  mergeList(k);
+}
+function mergeList(k){
+  const t=cNorm(($("#m_q")||{}).value||"").trim(), td=normTel(($("#m_q")||{}).value||"");
+  const L=listeClients().filter(x=>x.key!==k&&(!t||cNorm(x.nom).includes(t)||(td.length>=3&&x.tel.includes(td)))).slice(0,30);
+  const kk=esc(k).replace(/'/g,"&#39;");
+  $("#m_list").innerHTML=L.map(x=>`<div class="small" style="padding:7px 0;border-top:1px solid #eee;cursor:pointer" onclick="doMerge('${kk}','${esc(x.key).replace(/'/g,"&#39;")}')"><b>${esc(x.nom||"Sans nom")}</b> · ${esc(x.tel||"sans téléphone")} · ${x.rdv.length} RDV</div>`).join("")||`<p class="small muted">Aucune fiche.</p>`;
+}
+async function doMerge(kA,kB){
+  const A=clientByKey(kA), B=clientByKey(kB); if(!A||!B) return;
+  if(!confirm("Fusionner « "+B.nom+" » dans « "+A.nom+" » ?\n"+B.rdv.length+" rendez-vous passeront sur "+A.nom+".")) return;
+  try{
+    await saveDocClient(A.docId,{nom:A.nom,tel:A.tel||B.tel,email:A.email||B.email,note:[A.note,B.note].filter(Boolean).join(" · "),creeLe:new Date().toISOString()});
+    await majRdvClient(B,A.nom,A.tel||B.tel);
+    if(B.docId){ await SB.call("/rest/v1/clients?id=eq."+encodeURIComponent(B.docId),{method:"DELETE",headers:{Prefer:"return=minimal"}}); clientsDocs=clientsDocs.filter(x=>x.id!==B.docId); }
+    closeModal(); render();
+  }catch(err){ const e=$("#m_err"); if(e) e.textContent="Fusion impossible, réessayez."; }
+}
+/* ---- Import d'un fichier CSV (export Booksy ou autre) ---- */
+function parseCSV(txt){
+  txt=txt.replace(/^﻿/,""); const first=txt.split(/\r?\n/)[0]||""; const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?";":",";
+  const rows=[]; let row=[],cur="",q=false;
+  for(let i=0;i<txt.length;i++){ const ch=txt[i];
+    if(q){ if(ch==='"'){ if(txt[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=ch; }
+    else if(ch==='"') q=true; else if(ch===sep){ row.push(cur); cur=""; }
+    else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&txt[i+1]==="\n") i++; row.push(cur); cur=""; if(row.some(x=>x.trim())) rows.push(row); row=[]; }
+    else cur+=ch; }
+  row.push(cur); if(row.some(x=>x.trim())) rows.push(row); return rows;
+}
+function mapCSV(rows){
+  const H=rows[0].map(cNorm); const find=(...ws)=>H.findIndex(h=>ws.some(w=>h.includes(w)));
+  const iNom=find("nom complet","full name","client name","nom du client"), iPre=find("prenom","first name"), iNam=H.findIndex(h=>h==="nom"||h==="last name"||h==="name"||h==="nom de famille");
+  const iTel=find("mobile","portable","telephone","phone","tel"), iMail=find("e-mail","email","mail"), iNote=find("note","commentaire");
+  return rows.slice(1).map(r=>{
+    let nom=iNom>=0?r[iNom]:[iPre>=0?r[iPre]:"",iNam>=0?r[iNam]:""].filter(Boolean).join(" ");
+    return {nom:(nom||"").trim(),tel:normTel(iTel>=0?r[iTel]:""),email:(iMail>=0?r[iMail]:"").trim(),note:(iNote>=0?r[iNote]:"").trim()};
+  }).filter(x=>x.nom||x.tel);
+}
+let importLignes=[];
+function openImport(){
+  importLignes=[];
+  modal(`<h2>Importer des clientes</h2>
+   <p class="small muted">Fichier CSV (export Booksy ou autre) avec au moins un nom et un téléphone. Les clientes déjà connues (même téléphone) sont ignorées.</p>
+   <input id="i_file" type="file" accept=".csv,text/csv,text/plain" onchange="lireImport(this)">
+   <div id="i_prev" class="small" style="margin-top:10px"></div><div id="i_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button><button class="btn accent" id="i_go" style="display:none" onclick="faireImport()">Importer</button></div>`);
+}
+function lireImport(inp){
+  const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{
+      const rows=parseCSV(String(r.result)); if(rows.length<2) throw new Error("Fichier vide.");
+      const connus=new Set(listeClients().map(c=>c.key)); const vus=new Set();
+      importLignes=mapCSV(rows).filter(x=>{ const k=cKey(x.tel,x.nom); if(connus.has(k)||vus.has(k)) return false; vus.add(k); return true; });
+      $("#i_prev").innerHTML="<b>"+importLignes.length+" nouvelle"+(importLignes.length>1?"s":"")+" cliente"+(importLignes.length>1?"s":"")+"</b> à importer ("+(rows.length-1-importLignes.length)+" ignorée(s) : doublons ou lignes vides).<br>Aperçu :<br>"+importLignes.slice(0,5).map(x=>esc(x.nom)+" · "+esc(x.tel||"sans téléphone")).join("<br>");
+      $("#i_go").style.display=importLignes.length?"":"none"; $("#i_err").textContent="";
+    }catch(e){ $("#i_err").textContent=e.message||"Fichier illisible."; } };
+  r.readAsText(f,"utf-8");
+}
+async function faireImport(){
+  const b=$("#i_go"); b.disabled=true; let n=0;
+  try{
+    for(const x of importLignes){ await saveDocClient(null,{nom:x.nom,tel:x.tel,email:x.email,note:x.note,creeLe:new Date().toISOString(),source:"import"}); n++; $("#i_prev").textContent=n+" / "+importLignes.length+"…"; }
+    closeModal(); render(); alert(n+" clientes importées.");
+  }catch(err){ b.disabled=false; $("#i_err").textContent="Import interrompu après "+n+" : "+(err.status===404?"table « clients » absente (supabase_04_clients.sql).":"réessayez (les doublons seront ignorés)."); }
+}
 
 route();
 initStore();
