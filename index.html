@@ -1564,7 +1564,7 @@ async function saveEdit(e,id){
   nb.note=($("#e_note").value||"").trim();
   if(!blk){ nb.client=Object.assign({},nb.client,{nom:$("#e_nom").value.trim(),tel:normTel($("#e_tel").value)}); }
   nb.modifieLe=new Date().toISOString();
-  try{ await saveBooking(nb); closeModal(); S.pro.date=nb.date; render(); }
+  try{ await saveBooking(nb); smsDeplacement(b,nb); closeModal(); S.pro.date=nb.date; render(); }
   catch(err){ $("#e_err").textContent=err.message; }
 }
 function askDelete(id){
@@ -1579,6 +1579,19 @@ async function doDelete(id){
   try{ await SB.call("/rest/v1/rdv?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{Prefer:"return=minimal"}});
     bookings=bookings.filter(x=>x.id!==id); idxDirty(); closeModal(); render(); }
   catch(err){ $("#c_err").textContent="Suppression impossible, réessayez."; }
+}
+
+// SMS « RDV déplacé » à la cliente (proposé après chaque changement de date, d'heure ou de prestataire)
+async function smsDeplacement(avant,nb){
+  if(nb.source==="blocage"||!active(nb)||nb.lienDe) return;
+  const tel=nb.client&&nb.client.tel; if(!/^0[67]\d{8}$/.test(tel||"")) return;
+  if(avant.date===nb.date&&avant.debut===nb.debut&&avant.staff===nb.staff) return;
+  if(!confirm("Prévenir "+(nb.client.nom||"la cliente")+" par SMS ?\n\nAncien : "+fmtLong(avant.date)+" à "+hm(avant.debut)+"\nNouveau : "+fmtLong(nb.date)+" à "+hm(nb.debut))) return;
+  try{
+    const r=await fetch(SUPA.url+"/functions/v1/sms",{method:"POST",headers:{apikey:SUPA.key,Authorization:"Bearer "+SB.tok.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"deplacement",id:nb.id,avant:{date:avant.date,debut:avant.debut}})});
+    const j=await r.json().catch(()=>({}));
+    alert(j.ok?"SMS envoyé à "+(nb.client.nom||"la cliente")+".":"SMS non envoyé"+(j.erreur?" : "+j.erreur:j.raison?" ("+j.raison+")":"")+". Prévenez la cliente par téléphone.");
+  }catch(e){ alert("SMS non envoyé (réseau). Prévenez la cliente par téléphone."); }
 }
 function askCancel(id,pro){
   const b=docOf(id); if(!b) return;
@@ -1626,7 +1639,7 @@ async function doCancel(id,pro){
     if(cancel||d.cur===d.deb){ render(); return; }
     const b=docOf(d.id); if(!b){ render(); return; }
     const nb=JSON.parse(JSON.stringify(b)); nb.debut=d.cur; nb.modifieLe=new Date().toISOString();
-    try{ await saveBooking(nb); }
+    try{ await saveBooking(nb); smsDeplacement(b,nb); }
     catch(err){ alert("Déplacement impossible : "+err.message); render(); }
   }
   document.addEventListener("pointerup",()=>end(false));
