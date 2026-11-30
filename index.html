@@ -920,7 +920,14 @@ function icsText(b){
 }
 function dlIcs(id){
   const b=docOf(id)||S.done; if(!b) return;
-  const blob=new Blob([icsText(b)],{type:"text/calendar;charset=utf-8"}), u=URL.createObjectURL(blob), a=document.createElement("a");
+  const txt=icsText(b);
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios){
+    // Safari iPhone : un lien « data:text/calendar » ouvre directement la fenêtre « Ajouter au calendrier »
+    window.location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(txt);
+    return;
+  }
+  const blob=new Blob([txt],{type:"text/calendar;charset=utf-8"}), u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download="rendez-vous-soizic.ics"; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},4000);
 }
