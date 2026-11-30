@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N:;Soizic;;;
+FN:Soizic
+ORG:Soizic Coiffure & Esthétique
+TITLE:Coiffeuse · Barbier
+TEL;TYPE=CELL:+33695190200
+TEL;TYPE=WORK,VOICE:+33953909553
+ADR;TYPE=WORK:;;5 rue de Wervicq;Comines;;59560;France
+URL:https://reservation.soizic-coiffure.com
+X-SOCIALPROFILE;type=instagram:https://www.instagram.com/soizic_coiffure/
+END:VCARD
