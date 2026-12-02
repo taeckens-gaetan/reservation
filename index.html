@@ -548,17 +548,26 @@ const SB = {
 };
 function docOf(id){ return (S.done&&S.done.id===id?S.done:null)||(S.doneCombo&&S.doneCombo.id===id?S.doneCombo:null)||mine.find(x=>x.id===id)||bookings.find(x=>x.id===id); }
 let lastSig="";
+// lit une table en entier : paquets triés par identifiant, jusqu'à une réponse vide
+async function toutLire(base){
+  const tout=[]; let dernier=null;
+  for(;;){
+    const r=await SB.call(base+"&order=id.asc&limit=1000"+(dernier===null?"":"&id=gt."+encodeURIComponent(dernier)));
+    if(!r.length||r[r.length-1].id===dernier) return tout;
+    tout.push(...r); dernier=r[r.length-1].id;
+  }
+}
 async function refreshAll(){
   try{
     if(SB.pro){
       const since=ymd(new Date(Date.now()-400*864e5));
       const [r,a,w]=await Promise.all([
-        SB.call("/rest/v1/rdv?select=id,data&limit=5000&"+encodeURIComponent("data->>date")+"=gte."+since),
+        toutLire("/rest/v1/rdv?select=id,data&"+encodeURIComponent("data->>date")+"=gte."+since),
         SB.call("/rest/v1/avis?select=id,data&limit=2000"),
-        SB.call("/rest/v1/attente?select=id,data&limit=2000")]);
+        toutLire("/rest/v1/attente?select=id,data")]);
       bookings=r.map(rowDoc); reviews=a.map(rowDoc); attente=w.map(rowDoc);
       await chargeRecettes();
-      try{ clientsDocs=(await SB.call("/rest/v1/clients?select=id,data&limit=10000")).map(rowDoc); }catch(e){ /* table clients pas encore créée */ }
+      try{ clientsDocs=(await toutLire("/rest/v1/clients?select=id,data")).map(rowDoc); }catch(e){ /* table clients pas encore créée */ }
     }else{
       const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
       bookings=r; reviews=a.map(rowDoc); attente=[];
@@ -571,7 +580,7 @@ async function refreshAll(){
 }
 async function pollData(){
   await refreshAll();
-  const sig=JSON.stringify([bookings,reviews,attente,SB.pro,recAcces,recettes.length,rAEncaisser().length]);
+  const sig=JSON.stringify([bookings,reviews,attente,SB.pro,recAcces,recettes.length,rAEncaisser().length,compta]);
   const a=document.activeElement, saisie=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   if(sig!==lastSig && !document.querySelector(".modal-bg") && !saisie){ lastSig=sig; render(); }
 }
@@ -1343,7 +1352,7 @@ async function doLogin(e){
   catch(err){ L.err=err.message==="Invalid login credentials"?"Adresse ou mot de passe incorrect.":err.message; }
   render();
 }
-function doLogout(){ recAcces=false; recettes=[]; SB.logout(); refreshAll().then(render); }
+function doLogout(){ recAcces=false; recettes=[]; compta=[]; SB.logout(); refreshAll().then(render); }
 function viewPro(){ if(!SB.pro) return viewLogin();
   const P=S.pro; const d=toDate(P.date,720); P.vue=P.vue||"jour";
   const list=bookings.filter(b=>b.date===P.date&&(P.staff==="all"||b.staff===P.staff)).sort((a,b)=>a.debut-b.debut);
@@ -1355,7 +1364,7 @@ function viewPro(){ if(!SB.pro) return viewLogin();
    ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
    <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
    <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"],...(recAcces?[["recettes","Recettes"]]:[])].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
-  if(P.vue!=="clients"&&P.vue!=="recettes") h+=rBandeau();
+  if(P.vue!=="clients"&&P.vue!=="recettes") h+=rAlerte()+rBandeau();
   if(P.vue==="clients") return h+viewClients();
   if(P.vue==="recettes"&&recAcces) return h+viewRecettes();
   if(P.vue==="semaine") return h+viewProSemaine()+`<div class="row" style="margin:14px 0"><button class="btn accent sm" onclick="openAdd('rdv')">+ Rendez-vous</button><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>`;
@@ -1844,7 +1853,7 @@ async function chargeRecettes(){
   try{ // lecture par paquets : le serveur plafonne chaque réponse à 1000 lignes
     const tout=[]; let dernier=0;
     for(;;){ const r=await SB.call("/rest/v1/recettes?select=*&order=id.asc&limit=1000&id=gt."+dernier); if(!r.length) break; tout.push(...r); dernier=r[r.length-1].id; }
-    recettes=tout; recAcces=true;
+    recettes=tout; recAcces=true; await chargeCompta();
   }catch(e){ /* on garde la dernière lecture réussie */ }
 }
 const rAnnulees=()=>new Set(recettes.filter(r=>r.annule_id).map(r=>r.annule_id));
@@ -1966,19 +1975,19 @@ async function validerCaisse(id,mode){
   }catch(err){ boutons.forEach(x=>x.disabled=false); $("#q_err").textContent=err.message==="deja"?"Ce rendez-vous est déjà encaissé.":"Enregistrement impossible, vérifiez la connexion et le journal avant de réessayer."; }
 }
 function rJauge(an){
-  const L=recettes.filter(r=>r.date.startsWith(an+"-")); const serv=rSomme(L.filter(r=>r.nature!=="produit")), tout=rSomme(L);
+  const L=recettes.filter(r=>r.date.startsWith(an+"-")); const avant=nAvant(an), saisi=rSomme(L.filter(r=>r.nature!=="produit")), serv=nCent(avant+saisi), tout=nCent(avant+rSomme(L));
   const pc=Math.max(0,Math.min(100,serv/R_SEUIL.service*100));
   const coul=serv>=R_SEUIL.service?"#b3261e":serv>=R_SEUIL.service*0.85?"#c77700":"#2e7d32";
   let proj="";
   const auj=new Date(); if(an===String(auj.getFullYear())&&L.length){
     const debut=toDate(L.reduce((m,r)=>r.date<m?r.date:m,L[0].date),0), jours=Math.round((auj-debut)/864e5)+1, reste=Math.max(0,Math.round((new Date(auj.getFullYear(),11,31,23)-auj)/864e5));
-    if(jours>=60){ const p=serv+serv/jours*reste; proj=`<div class="small" style="margin-top:4px${p>=R_SEUIL.service?";color:#b3261e":""}">Au rythme actuel : environ <b>${rEur(p)}</b> au 31/12.</div>`; }
+    if(jours>=60){ const p=serv+saisi/jours*reste; proj=`<div class="small" style="margin-top:4px${p>=R_SEUIL.service?";color:#b3261e":""}">Au rythme actuel : environ <b>${rEur(p)}</b> au 31/12.</div>`; }
   }
   const alerte=serv>R_SEUIL.majore?"Seuil majoré de 41 250 € dépassé : la TVA s'applique. Voir le comptable tout de suite.":serv>R_SEUIL.service?"Seuil de 37 500 € dépassé : TVA au 1er janvier prochain. Voir le comptable.":tout>R_SEUIL.global?"Total au-delà de 85 000 € : voir le comptable.":serv>=R_SEUIL.service*0.85?"Vous approchez du seuil de TVA.":"";
   return `<div class="card" style="margin:10px 0"><div class="spread small"><b>Seuil de franchise TVA ${an}</b><span>${rEur(serv)} / 37 500 €</span></div>
     <div style="background:#eee;border-radius:6px;height:10px;margin-top:6px"><div style="width:${pc}%;background:${coul};height:10px;border-radius:6px"></div></div>
     ${proj}${alerte?`<div class="small" style="color:${coul};margin-top:4px"><b>${alerte}</b></div>`:""}
-    <div class="small muted" style="margin-top:4px">Calculé sur les seules lignes saisies ici, hors ventes de produits.</div></div>`;
+    <div class="small muted" style="margin-top:4px">Prestations seulement, hors ventes de produits.${comptaOk?` <a href="#" onclick="openAvant('${an}');return false">CA ${an} réalisé avant le journal : ${rEur(avant)} · modifier</a>`:""}</div></div>`;
 }
 function rMois(n){ const [a,m]=S.pro.rmois.split("-").map(Number); const x=new Date(a,m-1+n,1); S.pro.rmois=x.getFullYear()+"-"+pad(x.getMonth()+1); render(); }
 function viewRecettes(){
@@ -1991,6 +2000,7 @@ function viewRecettes(){
   return `<div class="spread" style="margin:14px 0 8px"><h3 style="margin:0">Journal des recettes</h3><button class="btn accent sm" onclick="openEncaisser('')">+ Recette</button></div>
    <div class="kpis"><div class="kpi"><b>${rEur(rSomme(recettes.filter(r=>r.date===auj)))}</b><span class="small muted">Aujourd'hui</span></div><div class="kpi"><b>${rEur(rSomme(L))}</b><span class="small muted">Mois affiché</span></div><div class="kpi"><b>${rEur(rSomme(recettes.filter(r=>r.date.startsWith(an+"-"))))}</b><span class="small muted">Année ${an}</span></div></div>
    ${rJauge(an)}
+   ${rNet(P.rmois)}
    ${oublis.length?`<div class="card" style="margin:10px 0"><b class="small">RDV passés non encaissés (7 derniers jours)</b>${oublis.map(b=>`<div class="spread small" style="padding:6px 0;border-top:1px solid #eee"><span>${rJour(b.date)} ${hm(b.debut)} · ${esc(b.client&&b.client.nom||"")} · ${esc(b.prestation)}</span><button class="btn accent sm" onclick="openEncaisser('${b.id}')">Encaisser</button></div>`).join("")}</div>`:""}
    <div class="spread" style="margin:14px 0 4px"><button class="btn sm ghost" onclick="rMois(-1)">‹</button><h3 style="margin:0;text-transform:capitalize">${titre}</h3><button class="btn sm ghost" onclick="rMois(1)">›</button></div>
    ${modes.length?`<div class="small muted center">${modes.map(([n,v])=>n+" : "+rEur(v)).join(" · ")}</div>`:""}
@@ -2008,6 +2018,113 @@ function rCsv(periode){
 function exportRecettes(periode){
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rCsv(periode)],{type:"text/csv;charset=utf-8"}));
   a.download="Recettes_Soizic_"+periode+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ---------- Espace pro : net du mois (recettes - cotisations - charges), même accès réservé que le journal ---------- */
+// taux 2026 micro-entreprise artisan, versement libératoire, sans ACRE ; modifiables dans l'appli (la déclaration Urssaf fait foi)
+const N_TAUX=[["urssafS","Urssaf, prestations",21.2],["urssafV","Urssaf, ventes de produits",12.3],["cfpS","Formation professionnelle, prestations",0.3],["cfpV","Formation professionnelle, ventes",0.3],["cmaS","Chambre des métiers, prestations",0.48],["cmaV","Chambre des métiers, ventes",0.22],["vlS","Impôt libératoire, prestations",1.7],["vlV","Impôt libératoire, ventes",1]];
+let compta=[], comptaOk=false;
+async function chargeCompta(){
+  try{ compta=(await toutLire("/rest/v1/compta?select=id,data")).map(rowDoc); comptaOk=true; }catch(e){ if(e.status===404) comptaOk=false; }
+}
+function nTaux(){ const d=compta.find(x=>x.id==="taux")||{}; const t={}; N_TAUX.forEach(([k,,v])=>t[k]=typeof d[k]==="number"?d[k]:v); return t; }
+const nCharges=()=>compta.filter(x=>x.type==="fixe"||x.type==="ponctuelle");
+/* CA de prestations réalisé avant la mise en route du journal : compté dans le seuil TVA, sans fausse ligne dans le journal */
+const nAvant=an=>{ const d=compta.find(x=>x.id==="avant-"+an); return d&&d.montant>0?d.montant:0; };
+const nServices=an=>nCent(nAvant(an)+rSomme(recettes.filter(r=>r.date.startsWith(an+"-")&&r.nature!=="produit")));
+function openAvant(an){
+  modal(`<h2>CA ${an} avant le journal</h2>
+   <p class="small muted">Total des prestations de ${an} qui ne sont pas saisies dans le journal. N'y mettez rien qui y figure déjà, sinon le montant compterait deux fois.</p>
+   <form onsubmit="saveAvant(event,'${an}')"><label>Montant (€)</label><input id="v_mt" inputmode="decimal" value="${String(nAvant(an)).replace(".",",")}" required>
+   <div id="g_err" class="err"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" onclick="closeModal()">Retour</button><button class="btn accent">Enregistrer</button></div></form>`);
+}
+async function saveAvant(e,an){
+  e.preventDefault(); const v=$("#v_mt").value.trim(), mt=v==="0"?0:rMontant(v);
+  if(!(mt>=0)){ $("#g_err").textContent="Montant invalide."; return; }
+  try{ await nEnregistre({id:"avant-"+an,montant:mt}); }catch(err){ nErreur(); }
+}
+/* bandeau sur l'agenda dès 85 % du seuil de franchise TVA */
+function rAlerte(){
+  if(!recAcces) return "";
+  const an=new Date().getFullYear(), s=nServices(String(an)), prec=nServices(String(an-1)), S0=R_SEUIL;
+  const msg=prec>S0.service?["#b3261e",`Seuil de TVA dépassé en ${an-1} (${rEur(prec)}) : la TVA s'applique cette année. Voir le comptable.`]
+   :s>S0.majore?["#b3261e",`CA ${an} : ${rEur(s)}. Seuil majoré de 41 250 € dépassé : la TVA s'applique. Voir le comptable tout de suite.`]
+   :s>S0.service?["#b3261e",`CA ${an} : ${rEur(s)}. Seuil de 37 500 € dépassé : TVA au 1er janvier prochain.`]
+   :s>=S0.service*0.85?["#c77700",`CA ${an} : ${rEur(s)}. Il reste ${rEur(S0.service-s)} avant le seuil de TVA.`]:null;
+  return msg?`<div class="card" style="margin:10px 0;border:2px solid ${msg[0]};color:${msg[0]};cursor:pointer" onclick="S.pro.vue='recettes';render()"><b class="small">⚠️ ${msg[1]}</b></div>`:"";
+}
+const nDuMois=m=>nCharges().filter(c=>c.type==="fixe"?c.debut<=m&&(!c.fin||m<=c.fin):c.debut===m);
+const nCent=v=>Math.round(v*100)/100;
+function nCalc(m){
+  const L=recettes.filter(r=>r.date.startsWith(m)), t=nTaux();
+  const serv=rSomme(L.filter(r=>r.nature!=="produit")), vente=rSomme(L.filter(r=>r.nature==="produit"));
+  const part=(k)=>nCent((serv*t[k+"S"]+vente*t[k+"V"])/100);
+  const urssaf=part("urssaf"), taxes=nCent(part("cfp")+part("cma")), impot=part("vl");
+  const charges=nCent(nDuMois(m).reduce((s,c)=>s+c.montant,0));
+  return {ca:nCent(serv+vente),urssaf,taxes,impot,charges,net:nCent(serv+vente-urssaf-taxes-impot-charges)};
+}
+// cumul de janvier au mois affiché
+function nCumul(m){
+  const an=m.slice(0,4), s={ca:0,urssaf:0,taxes:0,impot:0,charges:0,net:0};
+  for(let i=1;i<=+m.slice(5);i++){ const x=nCalc(an+"-"+pad(i)); for(const k in s) s[k]=nCent(s[k]+x[k]); }
+  return s;
+}
+const nMoisTexte=m=>toDate(m+"-01",720).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+function rNet(m){
+  if(!comptaOk) return `<div class="card small muted" style="margin:10px 0">Net du mois : exécutez supabase_07_net.sql dans Supabase pour l'activer.</div>`;
+  const x=nCalc(m), c=nCumul(m), L=nDuMois(m).sort((a,z)=>a.libelle.localeCompare(z.libelle,"fr"));
+  const lig=(nom,a,b,fort)=>`<tr style="${fort?"font-weight:700;border-top:2px solid var(--line)":""}"><td style="padding:4px 0">${nom}</td><td style="text-align:right;white-space:nowrap">${rEur(a)}</td><td style="text-align:right;white-space:nowrap" class="muted">${rEur(b)}</td></tr>`;
+  return `<div class="card" style="margin:10px 0"><table class="small" style="width:100%;border-collapse:collapse">
+     <tr class="muted"><td></td><td style="text-align:right">Mois</td><td style="text-align:right">Depuis janvier</td></tr>
+     ${lig("Recettes",x.ca,c.ca)}${lig("− Urssaf",x.urssaf,c.urssaf)}${lig("− Formation et chambre des métiers",x.taxes,c.taxes)}${lig("− Impôt libératoire",x.impot,c.impot)}${lig("− Charges",x.charges,c.charges)}${lig("Net",x.net,c.net,true)}</table>
+     <div class="small muted" style="margin-top:6px">Estimation : la déclaration Urssaf fait foi. <a href="#" onclick="openTaux();return false">Modifier les taux</a></div>
+     <div class="spread" style="margin-top:12px"><b class="small">Charges de ${nMoisTexte(m)}</b><button class="btn accent sm" onclick="openCharge('')">+ Charge</button></div>
+     ${L.length?L.map(g=>`<div class="spread small" style="padding:6px 0;border-top:1px solid #eee;cursor:pointer" onclick="openCharge('${g.id}')"><span>${esc(g.libelle)} <span class="muted">${g.type==="fixe"?"· chaque mois":"· ponctuelle"}</span></span><b>${rEur(g.montant)}</b></div>`).join(""):`<p class="small muted">Aucune charge saisie pour ce mois.</p>`}</div>`;
+}
+function openCharge(id){
+  const g=id?compta.find(x=>x.id===id):null; if(id&&!g) return; const m=S.pro.rmois;
+  modal(`<h2>${g?"Modifier la charge":"Nouvelle charge"}</h2>
+   <form onsubmit="saveCharge(event,'${g?g.id:""}')">
+    <label>Libellé *</label><input id="g_lib" value="${esc(g?g.libelle:"")}" placeholder="Ex. : électricité, assurance, produits" required>
+    <label>Montant (€) *</label><input id="g_mt" inputmode="decimal" value="${g?String(g.montant).replace(".",","):""}" required>
+    <label>Fréquence</label><select id="g_type"><option value="fixe" ${g&&g.type==="fixe"?"selected":""}>Chaque mois (charge fixe)</option><option value="ponctuelle" ${g&&g.type!=="fixe"?"selected":""}>Une seule fois</option></select>
+    <label>${g?"À partir du mois (ou mois concerné)":"Mois de départ (ou mois concerné)"}</label><input id="g_debut" type="month" value="${g?g.debut:m}" required>
+    ${g&&g.type==="fixe"?`<p class="small muted" style="margin-top:6px">Modifier le montant change aussi les mois passés. Si le prix change, arrêtez cette charge puis créez la nouvelle.</p>`:""}
+    <div id="g_err" class="err"></div>
+    <div class="row" style="margin-top:14px;justify-content:space-between"><span class="row">${g?`<button type="button" class="btn warn sm" onclick="supprCharge('${g.id}')">Supprimer</button>${g.type==="fixe"&&g.debut<m?`<button type="button" class="btn ghost sm" onclick="stopCharge('${g.id}')">Arrêter à partir de ce mois</button>`:""}`:""}</span>
+     <span class="row"><button type="button" class="btn ghost" onclick="closeModal()">Retour</button><button class="btn accent">Enregistrer</button></span></div>
+   </form>`);
+}
+async function nEnregistre(doc){
+  await SB.upsert("compta",doc); const i=compta.findIndex(x=>x.id===doc.id); if(i>=0) compta[i]=doc; else compta.push(doc); closeModal(); render();
+}
+const nErreur=()=>{ const e=$("#g_err"); if(e) e.textContent="Enregistrement impossible, réessayez."; };
+async function saveCharge(e,id){
+  e.preventDefault(); const mt=rMontant($("#g_mt").value); if(!(mt>0)){ $("#g_err").textContent="Montant invalide."; return; }
+  const g=compta.find(x=>x.id===id), type=$("#g_type").value, debut=$("#g_debut").value;
+  if(!/^\d{4}-\d{2}$/.test(debut)){ $("#g_err").textContent="Mois invalide."; return; }
+  try{ await nEnregistre({id:g?g.id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),libelle:$("#g_lib").value.trim(),montant:mt,type,debut,fin:type==="fixe"&&g&&g.fin&&g.fin>=debut?g.fin:""}); }
+  catch(err){ nErreur(); }
+}
+async function stopCharge(id){
+  const g=compta.find(x=>x.id===id); if(!g) return; const [a,m]=S.pro.rmois.split("-").map(Number), x=new Date(a,m-2,1);
+  try{ await nEnregistre(Object.assign({},g,{fin:x.getFullYear()+"-"+pad(x.getMonth()+1)})); }catch(e){ nErreur(); }
+}
+async function supprCharge(id){
+  const g=compta.find(x=>x.id===id); if(!g||!confirm("Supprimer « "+g.libelle+" » de tous les mois ?")) return;
+  try{ await SB.call("/rest/v1/compta?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{Prefer:"return=minimal"}}); compta=compta.filter(x=>x.id!==id); closeModal(); render(); }
+  catch(e){ nErreur(); }
+}
+function openTaux(){
+  const t=nTaux();
+  modal(`<h2>Taux (en %)</h2><p class="small muted">Micro-entreprise artisan avec versement libératoire. À comparer avec la dernière déclaration Urssaf.</p>
+   <form onsubmit="saveTaux(event)">${N_TAUX.map(([k,n])=>`<div class="spread small" style="gap:10px;margin-top:6px"><span>${n}</span><input id="t_${k}" inputmode="decimal" value="${String(t[k]).replace(".",",")}" style="width:90px;text-align:right" required></div>`).join("")}
+   <div id="g_err" class="err"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" onclick="closeModal()">Retour</button><button class="btn accent">Enregistrer</button></div></form>`);
+}
+async function saveTaux(e){
+  e.preventDefault(); const d={id:"taux"};
+  for(const [k] of N_TAUX){ const v=Number($("#t_"+k).value.trim().replace(",",".")); if(!(v>=0&&v<100)){ $("#g_err").textContent="Taux invalide."; return; } d[k]=v; }
+  try{ await nEnregistre(d); }catch(err){ nErreur(); }
 }
 
 route();
