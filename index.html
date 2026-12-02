@@ -1364,7 +1364,7 @@ function viewPro(){ if(!SB.pro) return viewLogin();
    ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
    <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
    <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"],...(recAcces?[["recettes","Recettes"]]:[])].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
-  if(P.vue!=="clients"&&P.vue!=="recettes") h+=rAlerte()+rBandeau();
+  if(P.vue!=="clients"&&P.vue!=="recettes") h+=rAlerte()+rBandeau()+rRappelSauve();
   if(P.vue==="clients") return h+viewClients();
   if(P.vue==="recettes"&&recAcces) return h+viewRecettes();
   if(P.vue==="semaine") return h+viewProSemaine()+`<div class="row" style="margin:14px 0"><button class="btn accent sm" onclick="openAdd('rdv')">+ Rendez-vous</button><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>`;
@@ -1923,21 +1923,30 @@ async function saveRecette(e,rdvId){
 }
 // effacement définitif : une ligne et, le cas échéant, sa ligne d'annulation (ou la ligne qu'elle annulait)
 function rLiees(id){ const r=recettes.find(x=>x.id===id); if(!r) return []; const base=r.annule_id||r.id; return recettes.filter(x=>x.id===base||x.annule_id===base); }
+// le rendez-vous de l'agenda lié à ces lignes (aucun pour une saisie libre)
+const rRdvLie=L=>{ const r=L.find(x=>x.rdv_id); return r?bookings.find(b=>b.id===r.rdv_id)||null:null; };
 function askEffacer(id){
-  const L=rLiees(id); if(!L.length) return;
+  const L=rLiees(id); if(!L.length) return; const b=rRdvLie(L);
   modal(`<h2>Effacer définitivement ?</h2>
    ${L.map(r=>`<p>n° ${r.id} · ${rJour(r.date)} · ${esc(r.client||"—")} · ${esc(r.prestation)} · <b>${rEur(Number(r.montant))}</b></p>`).join("")}
-   <p class="small muted">${L.length>1?"Les deux lignes disparaissent":"La ligne disparaît"} du journal, des totaux et de l'export, sans retour possible.</p><div id="c_err" class="err"></div>
+   <p class="small muted">${L.length>1?"Les deux lignes disparaissent":"La ligne disparaît"} du journal, des totaux et de l'export, sans retour possible.</p>
+   ${b?`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="c_rdv" checked style="width:auto;margin-top:3px"><span class="small">Supprimer aussi le rendez-vous de l'agenda : ${rJour(b.date)} à ${hm(b.debut)}, ${esc(b.client&&b.client.nom||b.prestation)}.<br><span class="muted">Décochez pour corriger une erreur de paiement et encaisser à nouveau.</span></span></label>`:""}
+   <div id="c_err" class="err"></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Retour</button><button class="btn warn" id="c_ok" onclick="doEffacer(${id})">Effacer</button></div>`);
 }
 async function doEffacer(id){
   const L=rLiees(id), bt=$("#c_ok"); if(!L.length||bt.disabled) return; bt.disabled=true;
+  const rdv=$("#c_rdv")&&$("#c_rdv").checked?rRdvLie(L):null;
   try{ // les lignes liées partent dans la même requête
     const fait=await SB.call("/rest/v1/recettes?id=in.("+L.map(r=>r.id).join(",")+")",{method:"DELETE",headers:{Prefer:"return=representation"}});
     if(!fait||!fait.length) throw new Error("rien");
     const partis=new Set(fait.map(r=>r.id)); recettes=recettes.filter(r=>!partis.has(r.id));
-    await chargeRecettes(); closeModal(); render(); }
-  catch(e){ bt.disabled=false; $("#c_err").textContent="Effacement impossible, réessayez (supabase_06 exécuté ?)."; }
+    await chargeRecettes(); }
+  catch(e){ bt.disabled=false; $("#c_err").textContent="Effacement impossible, réessayez (supabase_06 exécuté ?)."; return; }
+  let reste=false;
+  if(rdv){ try{ await SB.call("/rest/v1/rdv?id=eq."+encodeURIComponent(rdv.id),{method:"DELETE",headers:{Prefer:"return=minimal"}}); bookings=bookings.filter(x=>x.id!==rdv.id); idxDirty(); }catch(e){ reste=true; } }
+  closeModal(); render();
+  if(reste) alert("Paiement effacé, mais le rendez-vous n'a pas pu être supprimé : supprimez-le depuis l'agenda.");
 }
 /* ---- Caisse rapide : à la fin du rendez-vous, un bouton sur l'agenda puis un seul appui sur le mode de paiement ---- */
 function rAEncaisser(){
@@ -2005,7 +2014,8 @@ function viewRecettes(){
    <div class="spread" style="margin:14px 0 4px"><button class="btn sm ghost" onclick="rMois(-1)">‹</button><h3 style="margin:0;text-transform:capitalize">${titre}</h3><button class="btn sm ghost" onclick="rMois(1)">›</button></div>
    ${modes.length?`<div class="small muted center">${modes.map(([n,v])=>n+" : "+rEur(v)).join(" · ")}</div>`:""}
    ${L.length?L.map(r=>`<div class="small" style="padding:7px 0;border-top:1px solid #eee"><div class="spread"><span><b>n° ${r.id}</b> · ${rJour(r.date)} · ${esc(r.client||"—")}</span><b>${rEur(Number(r.montant))}</b></div><div class="spread muted"><span>${esc(r.prestation)} · ${rLib(R_MODES,r.mode)}${r.nature!=="service"?" · "+rLib(R_NATURES,r.nature):""}</span><a href="#" onclick="askEffacer(${r.id});return false">Effacer</a></div></div>`).join(""):`<p class="small muted">Aucune recette ce mois-ci.</p>`}
-   <div class="row" style="margin:14px 0;justify-content:center"><button class="btn ghost sm" onclick="exportRecettes('${P.rmois}')">Export Excel du mois</button><button class="btn ghost sm" onclick="exportRecettes('${an}')">Export Excel ${an}</button></div>`;
+   <div class="row" style="margin:14px 0;justify-content:center"><button class="btn ghost sm" onclick="exportRecettes('${P.rmois}')">Export Excel du mois</button><button class="btn ghost sm" onclick="exportRecettes('${an}')">Export Excel ${an}</button></div>
+   ${rBlocSauve()}`;
 }
 function rCsv(periode){
   const q=v=>{ let t=String(v==null?"":v); if(/^[=+\-@\t\r]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; };
@@ -2134,6 +2144,36 @@ async function saveTaux(e){
   e.preventDefault(); const d={id:"taux"};
   for(const [k] of N_TAUX){ const v=Number($("#t_"+k).value.trim().replace(",",".")); if(!(v>=0&&v<100)){ $("#g_err").textContent="Taux invalide."; return; } d[k]=v; }
   try{ await nEnregistre(d); }catch(err){ nErreur(); }
+}
+
+/* ---------- Espace pro : sauvegarde de toutes les données dans un fichier (même accès réservé que le journal) ---------- */
+const V_TABLES=[["rdv","id,data","rendez-vous"],["clients","id,data","fiches clients"],["avis","id,data","avis"],["attente","id,data","liste d'attente"],["recettes","*","recettes"],["compta","id,data","charges et réglages"]];
+const V_DELAI=7;
+const vDerniere=()=>{ const d=compta.find(x=>x.id==="sauvegarde"); return d&&d.le?d.le:""; };
+const vJours=()=>vDerniere()?Math.floor((Date.now()-new Date(vDerniere()).getTime())/864e5):null;
+const vTexte=()=>vDerniere()?"Dernière sauvegarde le "+new Date(vDerniere()).toLocaleDateString("fr-FR")+".":"Aucune sauvegarde pour l'instant.";
+function rRappelSauve(){
+  if(!recAcces||!comptaOk) return ""; const j=vJours(); if(j!==null&&j<V_DELAI) return "";
+  return `<div class="card spread" style="margin:10px 0;gap:8px"><span class="small">💾 ${vTexte()}</span><button class="btn ghost sm v_btn" onclick="sauvegarder()">Sauvegarder</button></div>`;
+}
+function rBlocSauve(){
+  return `<div class="card" style="margin:14px 0"><b class="small">💾 Sauvegarde des données</b><p class="small muted" style="margin:6px 0">${vTexte()} Le fichier contient des données de clients : rangez-le sur le PC du salon, ne l'envoyez à personne.</p><button class="btn accent sm v_btn" onclick="sauvegarder()">Sauvegarder</button></div>`;
+}
+async function sauvegarder(){
+  const boutons=[...document.querySelectorAll(".v_btn")]; if(boutons.some(b=>b.disabled)) return;
+  boutons.forEach(b=>{ b.disabled=true; b.textContent="Préparation…"; });
+  try{ // tout ou rien : une table illisible annule la sauvegarde
+    const le=new Date(), tables={};
+    for(const [t,cols] of V_TABLES) tables[t]=await toutLire("/rest/v1/"+t+"?select="+cols);
+    const contenu={application:"reservation.soizic-coiffure.com",le:le.toISOString(),nombres:Object.fromEntries(V_TABLES.map(([t])=>[t,tables[t].length])),tables};
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(contenu,null,1)],{type:"application/json"}));
+    a.download="Sauvegarde_salon_"+ymd(le)+"_"+pad(le.getHours())+"h"+pad(le.getMinutes())+".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    const doc={id:"sauvegarde",le:le.toISOString()};
+    try{ await SB.upsert("compta",doc); const i=compta.findIndex(x=>x.id===doc.id); if(i>=0) compta[i]=doc; else compta.push(doc); }catch(e){ /* le fichier est créé ; seul le rappel restera affiché */ }
+    render();
+    modal(`<h2>Sauvegarde créée</h2><p class="small">Fichier <b>${esc(a.download)}</b></p><p class="small">${V_TABLES.map(([t,,n])=>tables[t].length+" "+n).join(" · ")}</p>
+      <p class="small muted">Vérifiez qu'il est bien dans vos Téléchargements, puis rangez-le sur le PC.</p><div class="row" style="justify-content:flex-end"><button class="btn accent" onclick="closeModal()">Fermer</button></div>`);
+  }catch(err){ render(); alert("Sauvegarde impossible : aucune donnée enregistrée dans un fichier. Vérifiez la connexion et réessayez."); }
 }
 
 route();
