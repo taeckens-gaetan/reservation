@@ -557,6 +557,7 @@ async function refreshAll(){
         SB.call("/rest/v1/avis?select=id,data&limit=2000"),
         SB.call("/rest/v1/attente?select=id,data&limit=2000")]);
       bookings=r.map(rowDoc); reviews=a.map(rowDoc); attente=w.map(rowDoc);
+      await chargeRecettes();
       try{ clientsDocs=(await SB.call("/rest/v1/clients?select=id,data&limit=10000")).map(rowDoc); }catch(e){ /* table clients pas encore créée */ }
     }else{
       const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
@@ -570,7 +571,7 @@ async function refreshAll(){
 }
 async function pollData(){
   await refreshAll();
-  const sig=JSON.stringify([bookings,reviews,attente,SB.pro]);
+  const sig=JSON.stringify([bookings,reviews,attente,SB.pro,recAcces,recettes.length]);
   const a=document.activeElement, saisie=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   if(sig!==lastSig && !document.querySelector(".modal-bg") && !saisie){ lastSig=sig; render(); }
 }
@@ -1290,7 +1291,7 @@ function openRdv(id){
     <p class="small">${b.client.tel?`<a href="tel:${esc(b.client.tel)}">📞 ${esc(b.client.tel)}</a> · <a href="sms:${esc(b.client.tel)}">SMS</a>`:"Pas de téléphone"}${b.client.email?" · "+esc(b.client.email):""}</p>
     <p class="small muted">${b.source==="manuel"?"Ajouté par vous":"Réservé en ligne"}${b.code?" · code "+esc(b.code):""}</p>
     ${b.note?`<p class="small">📝 ${esc(b.note)}</p>`:""}${poseTxt}`}
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${!blk&&active(b)?`<button class="btn accent" onclick="openSuivant('${b.id}')">🔁 Prochain RDV</button>`:""}<button class="btn ghost" onclick="openEdit('${b.id}')">✏️ Modifier / déplacer</button><button class="btn warn" onclick="askCancel('${b.id}',true)">${blk?"Débloquer":"Annuler le RDV"}</button></div>`);
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${!blk&&active(b)?`<button class="btn accent" onclick="openSuivant('${b.id}')">🔁 Prochain RDV</button>`:""}${btnEncaisser(b)}<button class="btn ghost" onclick="openEdit('${b.id}')">✏️ Modifier / déplacer</button><button class="btn warn" onclick="askCancel('${b.id}',true)">${blk?"Débloquer":"Annuler le RDV"}</button></div>`);
 }
 /* ---------- Prochain rendez-vous, proposé à la caisse (espace pro) ---------- */
 function openSuivant(id){ S.nx={id,every:"w4",n:1,off:new Set()}; drawSuivant(); }
@@ -1342,7 +1343,7 @@ async function doLogin(e){
   catch(err){ L.err=err.message==="Invalid login credentials"?"Adresse ou mot de passe incorrect.":err.message; }
   render();
 }
-function doLogout(){ SB.logout(); refreshAll().then(render); }
+function doLogout(){ recAcces=false; recettes=[]; SB.logout(); refreshAll().then(render); }
 function viewPro(){ if(!SB.pro) return viewLogin();
   const P=S.pro; const d=toDate(P.date,720); P.vue=P.vue||"jour";
   const list=bookings.filter(b=>b.date===P.date&&(P.staff==="all"||b.staff===P.staff)).sort((a,b)=>a.debut-b.debut);
@@ -1353,8 +1354,9 @@ function viewPro(){ if(!SB.pro) return viewLogin();
   let h=`<div class="spread small muted" style="margin:10px 0"><span>Connecté : ${esc(SB.tok.email||"")}</span><a href="#" onclick="doLogout();return false">Se déconnecter</a></div>
    ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
    <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
-   <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"]].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
+   <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"],...(recAcces?[["recettes","Recettes"]]:[])].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
   if(P.vue==="clients") return h+viewClients();
+  if(P.vue==="recettes"&&recAcces) return h+viewRecettes();
   if(P.vue==="semaine") return h+viewProSemaine()+`<div class="row" style="margin:14px 0"><button class="btn accent sm" onclick="openAdd('rdv')">+ Rendez-vous</button><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>`;
   const lun=lundiDe(P.date), jours=[...Array(7)].map((_,k)=>{const x=toDate(lun,720);x.setDate(x.getDate()+k);return ymd(x);});
   const shiftW=n=>{const x=toDate(lun,720);x.setDate(x.getDate()+7*n);return ymd(x);};
@@ -1824,6 +1826,120 @@ async function faireImport(){
     for(const x of importLignes){ await saveDocClient(null,{nom:x.nom,tel:x.tel,email:x.email,note:x.note,allergies:x.allergies||"",adresse:x.adresse||"",naissance:x.naissance||"",tags:x.tags||"",creeLe:new Date().toISOString(),source:"import"}); n++; $("#i_prev").textContent=n+" / "+importLignes.length+"…"; }
     closeModal(); render(); alert(n+" clients / clientes importé(e)s.");
   }catch(err){ b.disabled=false; $("#i_err").textContent="Import interrompu après "+n+" : "+(err.status===404?"table « clients » absente (supabase_04_clients.sql).":"réessayez (les doublons seront ignorés)."); }
+}
+
+/* ---------- Espace pro : journal des recettes de Soizic (accès réservé, contrôlé par la base) ---------- */
+let recAcces=false, recettes=[];
+const R_MODES=[["carte","Carte"],["especes","Espèces"],["cheque","Chèque"],["virement","Virement"],["autre","Autre"]];
+const R_NATURES=[["service","Prestation"],["produit","Vente de produit"],["autre","Autre (loyer…)"]];
+const R_SEUIL={service:37500,majore:41250,global:85000};
+const rLib=(L,k)=>(L.find(x=>x[0]===k)||[k,k])[1];
+const rEur=n=>(Math.round(n*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const rSomme=L=>L.reduce((s,r)=>s+Math.round(Number(r.montant)*100),0)/100;
+const rJour=ds=>toDate(ds,720).toLocaleDateString("fr-FR");
+async function chargeRecettes(){
+  let ok=false; try{ ok=(await SB.rpc("acces_recettes"))===true; }catch(e){ if(recAcces) return; }
+  if(!ok){ recAcces=false; recettes=[]; return; }
+  try{ // lecture par paquets : le serveur plafonne chaque réponse à 1000 lignes
+    const tout=[]; let dernier=0;
+    for(;;){ const r=await SB.call("/rest/v1/recettes?select=*&order=id.asc&limit=1000&id=gt."+dernier); if(!r.length) break; tout.push(...r); dernier=r[r.length-1].id; }
+    recettes=tout; recAcces=true;
+  }catch(e){ /* on garde la dernière lecture réussie */ }
+}
+const rAnnulees=()=>new Set(recettes.filter(r=>r.annule_id).map(r=>r.annule_id));
+function rDuRdv(id){ const a=rAnnulees(); return recettes.find(r=>r.rdv_id===id&&!r.annule_id&&!a.has(r.id))||null; }
+function btnEncaisser(b){
+  if(!recAcces||b.staff!=="soizic"||b.source==="blocage"||!active(b)) return "";
+  const r=rDuRdv(b.id);
+  return r?`<span class="small muted" style="align-self:center">✅ Encaissé ${rEur(Number(r.montant))} (${rLib(R_MODES,r.mode)})</span>`:`<button class="btn accent" onclick="openEncaisser('${b.id}')">💶 Encaisser</button>`;
+}
+function openEncaisser(id){
+  const b=id?docOf(id):null, auj=ymd(new Date());
+  const presta=b?b.prestation+(b.options&&b.options.length?" + "+b.options.join(", "):""):"";
+  modal(`<h2>${b?"Encaisser":"Nouvelle recette"}</h2>
+   <form onsubmit="saveRecette(event,'${b?b.id:""}')">
+    <div class="grid2"><div><label>Date d'encaissement</label><input id="r_date" type="date" value="${b&&b.date<auj?b.date:auj}" max="${auj}" required></div>
+    <div><label>Montant (€) *</label><input id="r_mt" inputmode="decimal" value="${b&&b.prix?String(b.prix).replace(".",","):""}" required></div></div>
+    <label>Mode de paiement *</label><select id="r_mode" required><option value="">Choisir…</option>${R_MODES.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select>
+    <label>Nom du client / de la cliente</label><input id="r_cli" value="${esc(b&&b.client&&b.client.nom||"")}">
+    <label>Prestation ou produit *</label><input id="r_pre" value="${esc(presta)}" required>
+    <label>Nature</label><select id="r_nat">${R_NATURES.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select>
+    <p class="small muted" style="margin-top:6px">Une ligne enregistrée ne se modifie pas : en cas d'erreur, on l'annule et on la ressaisit.</p>
+    <div id="r_err" class="err"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn ghost" onclick="${b?"openRdv('"+b.id+"')":"closeModal()"}">Retour</button><button class="btn accent" id="r_ok">Enregistrer</button></div>
+   </form>`);
+}
+function rMontant(v){ const t=String(v).replace(/[\s€]/g,"").replace(",","."); return /^\d+(\.\d{1,2})?$/.test(t)?Number(t):NaN; }
+async function rAjoute(doc){
+  await SB.call("/rest/v1/recettes",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(doc)});
+  await chargeRecettes();
+}
+async function saveRecette(e,rdvId){
+  e.preventDefault(); const bt=$("#r_ok"); if(bt.disabled) return;
+  const mt=rMontant($("#r_mt").value);
+  if(!(mt>0)){ $("#r_err").textContent="Montant invalide."; return; }
+  bt.disabled=true;
+  try{
+    if(rdvId){ await chargeRecettes(); if(rDuRdv(rdvId)) throw new Error("deja"); }
+    await rAjoute({date:$("#r_date").value,montant:mt,mode:$("#r_mode").value,client:$("#r_cli").value.trim(),prestation:$("#r_pre").value.trim(),nature:$("#r_nat").value,rdv_id:rdvId||null});
+    closeModal(); render();
+  }catch(err){ bt.disabled=false; $("#r_err").textContent=err.message==="deja"?"Ce rendez-vous est déjà encaissé.":"Enregistrement impossible, vérifiez la connexion et le journal avant de réessayer."; }
+}
+function askAnnulRecette(id){
+  const r=recettes.find(x=>x.id===id); if(!r) return;
+  modal(`<h2>Annuler la ligne ${r.id} ?</h2>
+   <p>${rJour(r.date)} · ${esc(r.client||"—")} · ${esc(r.prestation)} · <b>${rEur(Number(r.montant))}</b></p>
+   <p class="small muted">La ligne reste dans le journal. Une ligne rectificative de ${rEur(-Number(r.montant))} est ajoutée à la date du jour.</p><div id="c_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Retour</button><button class="btn warn" id="c_ok" onclick="doAnnulRecette(${r.id})">Annuler cette recette</button></div>`);
+}
+async function doAnnulRecette(id){
+  const r=recettes.find(x=>x.id===id), bt=$("#c_ok"); if(!r||bt.disabled) return; bt.disabled=true;
+  try{ await rAjoute({date:ymd(new Date()),montant:-Number(r.montant),mode:r.mode,prestation:r.prestation,annule_id:r.id}); closeModal(); render(); }
+  catch(e){ bt.disabled=false; $("#c_err").textContent="Annulation impossible, réessayez."; }
+}
+function rJauge(an){
+  const L=recettes.filter(r=>r.date.startsWith(an+"-")); const serv=rSomme(L.filter(r=>r.nature!=="produit")), tout=rSomme(L);
+  const pc=Math.max(0,Math.min(100,serv/R_SEUIL.service*100));
+  const coul=serv>=R_SEUIL.service?"#b3261e":serv>=R_SEUIL.service*0.85?"#c77700":"#2e7d32";
+  let proj="";
+  const auj=new Date(); if(an===String(auj.getFullYear())&&L.length){
+    const debut=toDate(L.reduce((m,r)=>r.date<m?r.date:m,L[0].date),0), jours=Math.round((auj-debut)/864e5)+1, reste=Math.max(0,Math.round((new Date(auj.getFullYear(),11,31,23)-auj)/864e5));
+    if(jours>=60){ const p=serv+serv/jours*reste; proj=`<div class="small" style="margin-top:4px${p>=R_SEUIL.service?";color:#b3261e":""}">Au rythme actuel : environ <b>${rEur(p)}</b> au 31/12.</div>`; }
+  }
+  const alerte=serv>R_SEUIL.majore?"Seuil majoré de 41 250 € dépassé : la TVA s'applique. Voir le comptable tout de suite.":serv>R_SEUIL.service?"Seuil de 37 500 € dépassé : TVA au 1er janvier prochain. Voir le comptable.":tout>R_SEUIL.global?"Total au-delà de 85 000 € : voir le comptable.":serv>=R_SEUIL.service*0.85?"Vous approchez du seuil de TVA.":"";
+  return `<div class="card" style="margin:10px 0"><div class="spread small"><b>Seuil de franchise TVA ${an}</b><span>${rEur(serv)} / 37 500 €</span></div>
+    <div style="background:#eee;border-radius:6px;height:10px;margin-top:6px"><div style="width:${pc}%;background:${coul};height:10px;border-radius:6px"></div></div>
+    ${proj}${alerte?`<div class="small" style="color:${coul};margin-top:4px"><b>${alerte}</b></div>`:""}
+    <div class="small muted" style="margin-top:4px">Calculé sur les seules lignes saisies ici, hors ventes de produits.</div></div>`;
+}
+function rMois(n){ const [a,m]=S.pro.rmois.split("-").map(Number); const x=new Date(a,m-1+n,1); S.pro.rmois=x.getFullYear()+"-"+pad(x.getMonth()+1); render(); }
+function viewRecettes(){
+  const P=S.pro, auj=ymd(new Date()); P.rmois=P.rmois||auj.slice(0,7); const an=P.rmois.slice(0,4);
+  const L=recettes.filter(r=>r.date.startsWith(P.rmois)).sort((a,z)=>z.date.localeCompare(a.date)||z.id-a.id), ann=rAnnulees();
+  const titre=toDate(P.rmois+"-01",720).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const modes=R_MODES.map(([k,n])=>[n,rSomme(L.filter(r=>r.mode===k))]).filter(x=>x[1]!==0);
+  const il7=ymd(new Date(Date.now()-7*864e5));
+  const oublis=bookings.filter(b=>b.staff==="soizic"&&b.source!=="blocage"&&active(b)&&b.date>=il7&&toDate(b.date,b.debut)<=new Date()&&!rDuRdv(b.id)).sort((a,z)=>z.date.localeCompare(a.date)||z.debut-a.debut);
+  return `<div class="spread" style="margin:14px 0 8px"><h3 style="margin:0">Journal des recettes</h3><button class="btn accent sm" onclick="openEncaisser('')">+ Recette</button></div>
+   <div class="kpis"><div class="kpi"><b>${rEur(rSomme(recettes.filter(r=>r.date===auj)))}</b><span class="small muted">Aujourd'hui</span></div><div class="kpi"><b>${rEur(rSomme(L))}</b><span class="small muted">Mois affiché</span></div><div class="kpi"><b>${rEur(rSomme(recettes.filter(r=>r.date.startsWith(an+"-"))))}</b><span class="small muted">Année ${an}</span></div></div>
+   ${rJauge(an)}
+   ${oublis.length?`<div class="card" style="margin:10px 0"><b class="small">RDV passés non encaissés (7 derniers jours)</b>${oublis.map(b=>`<div class="spread small" style="padding:6px 0;border-top:1px solid #eee"><span>${rJour(b.date)} ${hm(b.debut)} · ${esc(b.client&&b.client.nom||"")} · ${esc(b.prestation)}</span><button class="btn accent sm" onclick="openEncaisser('${b.id}')">Encaisser</button></div>`).join("")}</div>`:""}
+   <div class="spread" style="margin:14px 0 4px"><button class="btn sm ghost" onclick="rMois(-1)">‹</button><h3 style="margin:0;text-transform:capitalize">${titre}</h3><button class="btn sm ghost" onclick="rMois(1)">›</button></div>
+   ${modes.length?`<div class="small muted center">${modes.map(([n,v])=>n+" : "+rEur(v)).join(" · ")}</div>`:""}
+   ${L.length?L.map(r=>`<div class="small" style="padding:7px 0;border-top:1px solid #eee"><div class="spread"><span><b>n° ${r.id}</b> · ${rJour(r.date)} · ${esc(r.client||"—")}</span><b>${rEur(Number(r.montant))}</b></div><div class="spread muted"><span>${esc(r.prestation)} · ${rLib(R_MODES,r.mode)}${r.nature!=="service"?" · "+rLib(R_NATURES,r.nature):""}</span>${r.annule_id?"":ann.has(r.id)?"<span>annulée</span>":`<a href="#" onclick="askAnnulRecette(${r.id});return false">Annuler</a>`}</div></div>`).join(""):`<p class="small muted">Aucune recette ce mois-ci.</p>`}
+   <div class="row" style="margin:14px 0;justify-content:center"><button class="btn ghost sm" onclick="exportRecettes('${P.rmois}')">Export Excel du mois</button><button class="btn ghost sm" onclick="exportRecettes('${an}')">Export Excel ${an}</button></div>`;
+}
+function rCsv(periode){
+  const q=v=>{ let t=String(v==null?"":v); if(/^[=+\-@\t\r]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; };
+  const nb=n=>Number(n).toFixed(2).replace(".",",");
+  const L=recettes.filter(r=>r.date.startsWith(periode)).sort((a,z)=>a.id-z.id);
+  return "﻿"+[["N°","Date d'encaissement","Client","Prestation ou produit","Nature","Mode de paiement","Montant (€)","Saisi le"].map(q).join(";"),
+    ...L.map(r=>[r.id,q(rJour(r.date)),q(r.client),q(r.prestation),q(rLib(R_NATURES,r.nature)),q(rLib(R_MODES,r.mode)),nb(r.montant),q(new Date(r.saisi_le).toLocaleString("fr-FR"))].join(";")),
+    ["","",'""',q("TOTAL"),'""','""',nb(rSomme(L)),'""'].join(";")].join("\r\n");
+}
+function exportRecettes(periode){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rCsv(periode)],{type:"text/csv;charset=utf-8"}));
+  a.download="Recettes_Soizic_"+periode+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 
 route();
