@@ -2081,11 +2081,19 @@ function rNet(m){
      <div class="spread" style="margin-top:12px"><b class="small">Charges de ${nMoisTexte(m)}</b><button class="btn accent sm" onclick="openCharge('')">+ Charge</button></div>
      ${L.length?L.map(g=>`<div class="spread small" style="padding:6px 0;border-top:1px solid #eee;cursor:pointer" onclick="openCharge('${g.id}')"><span>${esc(g.libelle)} <span class="muted">${g.type==="fixe"?"· chaque mois":"· ponctuelle"}</span></span><b>${rEur(g.montant)}</b></div>`).join(""):`<p class="small muted">Aucune charge saisie pour ce mois.</p>`}</div>`;
 }
+const N_LIBELLES=["Produits et fournitures","Matériel","Électricité","Eau","Gaz / chauffage","Internet et téléphone","Assurance","Frais bancaires et terminal de paiement","Booksy","Site, nom de domaine et SMS","SACEM","Comptable","CFE","Publicité","Formation"];
+function nMenuLib(v){
+  const autre=!!v&&!N_LIBELLES.includes(v);
+  return `<select id="g_sel" required onchange="nAutre()"><option value="">Choisir…</option>${N_LIBELLES.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("")}<option value="autre" ${autre?"selected":""}>Autre (à préciser)</option></select>
+    <input id="g_lib" value="${esc(autre?v:"")}" placeholder="Précisez la charge" style="margin-top:6px;${autre?"":"display:none"}">`;
+}
+function nAutre(){ const i=$("#g_lib"), a=$("#g_sel").value==="autre"; i.style.display=a?"":"none"; if(a) i.focus(); }
+const nLibelle=()=>{ const s=$("#g_sel").value; return s==="autre"?$("#g_lib").value.trim():s; };
 function openCharge(id){
   const g=id?compta.find(x=>x.id===id):null; if(id&&!g) return; const m=S.pro.rmois;
   modal(`<h2>${g?"Modifier la charge":"Nouvelle charge"}</h2>
    <form onsubmit="saveCharge(event,'${g?g.id:""}')">
-    <label>Libellé *</label><input id="g_lib" value="${esc(g?g.libelle:"")}" placeholder="Ex. : électricité, assurance, produits" required>
+    <label>Libellé *</label>${nMenuLib(g?g.libelle:"")}
     <label>Montant (€) *</label><input id="g_mt" inputmode="decimal" value="${g?String(g.montant).replace(".",","):""}" required>
     <label>Fréquence</label><select id="g_type"><option value="fixe" ${g&&g.type==="fixe"?"selected":""}>Chaque mois (charge fixe)</option><option value="ponctuelle" ${g&&g.type!=="fixe"?"selected":""}>Une seule fois</option></select>
     <label>${g?"À partir du mois (ou mois concerné)":"Mois de départ (ou mois concerné)"}</label><input id="g_debut" type="month" value="${g?g.debut:m}" required>
@@ -2101,9 +2109,10 @@ async function nEnregistre(doc){
 const nErreur=()=>{ const e=$("#g_err"); if(e) e.textContent="Enregistrement impossible, réessayez."; };
 async function saveCharge(e,id){
   e.preventDefault(); const mt=rMontant($("#g_mt").value); if(!(mt>0)){ $("#g_err").textContent="Montant invalide."; return; }
-  const g=compta.find(x=>x.id===id), type=$("#g_type").value, debut=$("#g_debut").value;
+  const g=compta.find(x=>x.id===id), type=$("#g_type").value, debut=$("#g_debut").value, libelle=nLibelle();
+  if(!libelle){ $("#g_err").textContent="Précisez le libellé."; return; }
   if(!/^\d{4}-\d{2}$/.test(debut)){ $("#g_err").textContent="Mois invalide."; return; }
-  try{ await nEnregistre({id:g?g.id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),libelle:$("#g_lib").value.trim(),montant:mt,type,debut,fin:type==="fixe"&&g&&g.fin&&g.fin>=debut?g.fin:""}); }
+  try{ await nEnregistre({id:g?g.id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),libelle,montant:mt,type,debut,fin:type==="fixe"&&g&&g.fin&&g.fin>=debut?g.fin:""}); }
   catch(err){ nErreur(); }
 }
 async function stopCharge(id){
