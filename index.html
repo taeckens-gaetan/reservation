@@ -571,7 +571,7 @@ async function refreshAll(){
 }
 async function pollData(){
   await refreshAll();
-  const sig=JSON.stringify([bookings,reviews,attente,SB.pro,recAcces,recettes.length]);
+  const sig=JSON.stringify([bookings,reviews,attente,SB.pro,recAcces,recettes.length,rAEncaisser().length]);
   const a=document.activeElement, saisie=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   if(sig!==lastSig && !document.querySelector(".modal-bg") && !saisie){ lastSig=sig; render(); }
 }
@@ -1355,6 +1355,7 @@ function viewPro(){ if(!SB.pro) return viewLogin();
    ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
    <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
    <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"],...(recAcces?[["recettes","Recettes"]]:[])].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
+  if(P.vue!=="clients"&&P.vue!=="recettes") h+=rBandeau();
   if(P.vue==="clients") return h+viewClients();
   if(P.vue==="recettes"&&recAcces) return h+viewRecettes();
   if(P.vue==="semaine") return h+viewProSemaine()+`<div class="row" style="margin:14px 0"><button class="btn accent sm" onclick="openAdd('rdv')">+ Rendez-vous</button><button class="btn ghost sm" onclick="openAdd('blocage')">Bloquer un créneau</button><button class="btn ghost sm" onclick="openQR()">QR code</button></div>`;
@@ -1851,7 +1852,7 @@ function rDuRdv(id){ const a=rAnnulees(); return recettes.find(r=>r.rdv_id===id&
 function btnEncaisser(b){
   if(!recAcces||b.staff!=="soizic"||b.source==="blocage"||!active(b)) return "";
   const r=rDuRdv(b.id);
-  return r?`<span class="small muted" style="align-self:center">✅ Encaissé ${rEur(Number(r.montant))} (${rLib(R_MODES,r.mode)})</span>`:`<button class="btn accent" onclick="openEncaisser('${b.id}')">💶 Encaisser</button>`;
+  return r?`<span class="small muted" style="align-self:center">✅ Encaissé ${rEur(Number(r.montant))} (${rLib(R_MODES,r.mode)})</span>`:`<button class="btn accent" onclick="openCaisse('${b.id}')">💶 Encaisser</button>`;
 }
 /* recherche du nom : la liste se filtre dès la première lettre (début du prénom ou du nom) ; un nom nouveau reste accepté */
 function rNoms(q){
@@ -1928,6 +1929,41 @@ async function doEffacer(id){
     const partis=new Set(fait.map(r=>r.id)); recettes=recettes.filter(r=>!partis.has(r.id));
     await chargeRecettes(); closeModal(); render(); }
   catch(e){ bt.disabled=false; $("#c_err").textContent="Effacement impossible, réessayez (supabase_06 exécuté ?)."; }
+}
+/* ---- Caisse rapide : à la fin du rendez-vous, un bouton sur l'agenda puis un seul appui sur le mode de paiement ---- */
+function rAEncaisser(){
+  if(!recAcces) return [];
+  const auj=ymd(new Date()), n=new Date();
+  return bookings.filter(b=>b.staff==="soizic"&&b.date===auj&&b.source!=="blocage"&&active(b)&&toDate(b.date,b.debut)<=n&&!rDuRdv(b.id)).sort((a,z)=>a.debut-z.debut);
+}
+function rBandeau(){
+  const L=rAEncaisser(); if(!L.length) return "";
+  return `<div class="card" style="margin:10px 0;border:2px solid var(--accent)"><b>💶 À encaisser</b>${L.map(b=>`<div class="spread" style="padding:8px 0;border-top:1px solid #eee;gap:8px"><span class="small"><b>${esc(b.client&&b.client.nom||b.prestation)}</b><br><span class="muted">${hm(b.debut)} – ${hm(b.debut+b.duree)} · ${esc(b.prestation)}</span></span><button class="btn accent" onclick="openCaisse('${b.id}')">Encaisser${b.prix?" "+eur(b.prix):""}</button></div>`).join("")}</div>`;
+}
+function openCaisse(id){
+  const b=docOf(id); if(!b) return;
+  modal(`<h2>${esc(b.client&&b.client.nom||"Encaisser")}</h2>
+   <p class="small muted">${esc(b.prestation)}${b.options&&b.options.length?" + "+esc(b.options.join(", ")):""}</p>
+   <label>Montant (€)</label><input id="q_mt" inputmode="decimal" value="${b.prix?String(b.prix).replace(".",","):""}" style="font-size:28px;text-align:center">
+   <label>Appuyez sur le mode de paiement pour valider</label>
+   <div class="grid2">${R_MODES.filter(m=>m[0]!=="autre").map(([k,n])=>`<button type="button" class="btn accent q_mode" style="padding:18px 6px;margin-bottom:8px" onclick="validerCaisse('${b.id}','${k}')">${n}</button>`).join("")}</div>
+   <div id="q_err" class="err"></div>
+   <div class="row" style="justify-content:space-between;margin-top:8px"><a href="#" class="small" onclick="openEncaisser('${b.id}');return false">Autre montant détaillé, date, produit…</a><button type="button" class="btn ghost" onclick="closeModal()">Fermer</button></div>`);
+}
+async function validerCaisse(id,mode){
+  const b=docOf(id), boutons=[...document.querySelectorAll(".q_mode")]; if(!b||boutons.some(x=>x.disabled)) return;
+  const mt=rMontant($("#q_mt").value); if(!(mt>0)){ $("#q_err").textContent="Montant invalide."; return; }
+  boutons.forEach(x=>x.disabled=true);
+  try{
+    await chargeRecettes(); if(rDuRdv(id)) throw new Error("deja");
+    const auj=ymd(new Date());
+    await rAjoute({date:b.date<auj?b.date:auj,montant:mt,mode,client:(b.client&&b.client.nom)||"",prestation:b.prestation+(b.options&&b.options.length?" + "+b.options.join(", "):""),nature:"service",rdv_id:id});
+    render(); const r=rDuRdv(id);
+    modal(`<div class="center"><div style="font-size:44px">✅</div><h2>${rEur(mt)} · ${rLib(R_MODES,mode)}</h2><p class="small muted">${esc(b.client&&b.client.nom||b.prestation)}</p></div>
+     <button class="btn accent" style="width:100%;margin-top:10px" onclick="openSuivant('${id}')">🔁 Prendre le prochain RDV</button>
+     <button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Terminé</button>
+     ${r?`<p class="center small" style="margin-top:10px"><a href="#" onclick="askEffacer(${r.id});return false">Erreur ? Effacer cet encaissement</a></p>`:""}`);
+  }catch(err){ boutons.forEach(x=>x.disabled=false); $("#q_err").textContent=err.message==="deja"?"Ce rendez-vous est déjà encaissé.":"Enregistrement impossible, vérifiez la connexion et le journal avant de réessayer."; }
 }
 function rJauge(an){
   const L=recettes.filter(r=>r.date.startsWith(an+"-")); const serv=rSomme(L.filter(r=>r.nature!=="produit")), tout=rSomme(L);
