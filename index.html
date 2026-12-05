@@ -1557,26 +1557,49 @@ function openEdit(id){
   const durs=[...new Set([15,30,45,60,90,120,180,240,300,480,720,b.duree])].sort((x,y)=>x-y);
   modal(`<h2>${blk?"Modifier le blocage":"Modifier / déplacer le RDV"}</h2>
    <form onsubmit="saveEdit(event,'${b.id}')">
-    <div class="grid2"><div><label>Prestataire</label><select id="e_staff">${ACTIFS.map(s=>`<option value="${s.id}" ${s.id===b.staff?"selected":""}>${esc(s.nom)}</option>`).join("")}</select></div>
+    <div class="grid2"><div><label>Prestataire</label><select id="e_staff" ${blk?"":`onchange="eFillSvc('${b.id}')"`}>${ACTIFS.map(s=>`<option value="${s.id}" ${s.id===b.staff?"selected":""}>${esc(s.nom)}</option>`).join("")}</select></div>
     <div><label>Date</label><input id="e_date" type="date" value="${b.date}" required></div></div>
     <div class="grid2"><div><label>Début</label><select id="e_start">${opts(b.debut)}</select></div>
     <div><label>Durée</label><select id="e_dur">${durs.map(m=>`<option value="${m}" ${m===b.duree?"selected":""}>${dur(m)}</option>`).join("")}</select></div></div>
     ${blk?`<label>Motif</label><input id="e_note" value="${esc(b.note||"")}">`
-     :`<label>Nom du client *</label><input id="e_nom" value="${esc(b.client.nom||"")}" required>
+     :`<label>Prestation</label><select id="e_svc" onchange="eSyncSvc('${b.id}')"></select>
+       <label>Prix (€)</label><input id="e_prix" inputmode="decimal" value="${String(b.prix||0).replace(".",",")}" required>
+       ${b.options&&b.options.length?`<p class="small muted" style="margin-top:6px">Options actuelles : ${esc(b.options.join(", "))}. Elles sont retirées si vous changez de prestation.</p>`:""}
+       ${rDuRdv(b.id)?`<p class="small muted" style="margin-top:6px">Ce RDV est déjà encaissé : le journal des recettes n'est pas modifié.</p>`:""}
+       <label>Nom du client *</label><input id="e_nom" value="${esc(b.client.nom||"")}" required>
        <label>Téléphone</label><input id="e_tel" type="tel" value="${esc(b.client.tel||"")}">
-       <label>Note</label><input id="e_note" value="${esc(b.note||"")}">
-       <p class="small muted" style="margin-top:6px">Prestation : ${esc(b.prestation)} (${eur(b.prix)}). Pour en changer, annulez ce RDV et créez-en un nouveau.</p>`}
+       <label>Note</label><input id="e_note" value="${esc(b.note||"")}">`}
     <div id="e_err" class="err"></div>
     <div class="row" style="margin-top:14px;justify-content:space-between"><button type="button" class="btn warn sm" onclick="askDelete('${b.id}')">🗑 Supprimer</button>
      <span class="row"><button type="button" class="btn ghost" onclick="openRdv('${b.id}')">Retour</button><button class="btn accent">Enregistrer</button></span></div>
    </form>`);
+  if(!blk) eFillSvc(b.id);
+}
+// Menu des prestations : « garder l'actuelle » + celles de la prestataire choisie
+function eFillSvc(id){
+  const b=docOf(id), sel=$("#e_svc"); if(!b||!sel) return; const st=$("#e_staff").value, avant=sel.value;
+  sel.innerHTML=`<option value="">${esc(b.prestation)} (actuelle)</option>`+SERVICES.filter(s=>s.s===st&&s.id!==b.svc).map(s=>`<option value="${s.id}">${esc(s.g)} — ${esc(s.n)} (${s.from?"dès ":""}${eur(s.p)})</option>`).join("");
+  if(avant){ sel.value=SERVICES.some(s=>s.id===avant&&s.s===st)?avant:""; if(!sel.value) eSyncSvc(id); }
+}
+// Nouvelle prestation choisie : durée et prix proposés, modifiables avant d'enregistrer
+function eSyncSvc(id){
+  const b=docOf(id); if(!b) return; const v=$("#e_svc").value, s=v?svcById(v):null, d=s?s.d:b.duree, dsel=$("#e_dur");
+  if(![...dsel.options].some(o=>+o.value===d)) dsel.insertAdjacentHTML("afterbegin",`<option value="${d}">${dur(d)}</option>`);
+  dsel.value=d; $("#e_prix").value=String(s?s.p:b.prix||0).replace(".",",");
 }
 async function saveEdit(e,id){
   e.preventDefault(); const b=docOf(id); if(!b) return; const blk=b.source==="blocage";
   const nb=JSON.parse(JSON.stringify(b));
   nb.staff=$("#e_staff").value; nb.date=$("#e_date").value; nb.debut=+$("#e_start").value; nb.duree=+$("#e_dur").value;
   nb.note=($("#e_note").value||"").trim();
-  if(!blk){ nb.client=Object.assign({},nb.client,{nom:$("#e_nom").value.trim(),tel:normTel($("#e_tel").value)}); }
+  if(!blk){ nb.client=Object.assign({},nb.client,{nom:$("#e_nom").value.trim(),tel:normTel($("#e_tel").value)});
+    const prix=$("#e_prix").value.replace(/[\s€]/g,"").replace(",",".");
+    if(!/^\d+(\.\d{1,2})?$/.test(prix)){ $("#e_err").textContent="Prix invalide (exemple : 35 ou 35,50)."; return; }
+    nb.prix=+prix;
+    const s=$("#e_svc").value?svcById($("#e_svc").value):null;
+    if(s){ Object.assign(nb,{svc:s.id,prestation:s.n,groupe:s.g,options:[]}); delete nb.pose; delete nb.court;
+      if(s.pose&&nb.duree>=s.pose.debut+s.pose.duree) nb.pose=s.pose; if(s.court) nb.court=true; }
+  }
   nb.modifieLe=new Date().toISOString();
   try{ await saveBooking(nb); smsDeplacement(b,nb); closeModal(); S.pro.date=nb.date; render(); }
   catch(err){ $("#e_err").textContent=err.message; }
