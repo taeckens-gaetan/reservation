@@ -304,6 +304,7 @@ a{color:var(--accent)}
   <a href="#pro" data-v="pro">Espace pro</a>
 </nav>
 <main class="wrap" id="app"></main>
+<footer class="small muted" style="text-align:center;padding:8px 16px 90px"><a href="#confidentialite">Protection des données</a></footer>
 <footer class="foot"><button class="linkbtn" onclick="openQR()">Partager l'appli · QR code</button></footer>
 <div id="barHost"></div>
 <div id="modalHost"></div>
@@ -707,7 +708,7 @@ function go(v){location.hash=v;}
 window.addEventListener("hashchange",()=>{route();});
 function route(){
   const h=(location.hash||"#reserver").slice(1);
-  S.view=["reserver","tarifs","equipe","avis","mes-rdv","pro"].includes(h)?h:"reserver";
+  S.view=["reserver","tarifs","equipe","avis","mes-rdv","pro","confidentialite"].includes(h)?h:"reserver";
   document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===S.view||(S.view==="avis"&&a.dataset.v==="equipe")));
   render(); window.scrollTo(0,0);
 }
@@ -719,6 +720,7 @@ function render(){
   else if(S.view==="tarifs") html=viewPrices();
   else if(S.view==="equipe") html=viewTeam();
   else if(S.view==="avis") html=viewTeam();
+  else if(S.view==="confidentialite") html=PAGE_CONF;
   else if(S.view==="mes-rdv") html=viewLookup();
   else html=viewPro();
   // conserver l'état des <details> ouverts
@@ -830,7 +832,7 @@ function viewBook(){
      
      <label>Une précision pour ${esc(staffById(s.s).nom)} ?</label><textarea oninput="S.form.note=this.value" placeholder="Ex. : cheveux très épais, allergie à un produit, photo d'inspiration à montrer…">${esc(f.note)}</textarea>
      <label class="chk" style="border:0"><input type="checkbox" ${f.rappel?"checked":""} onchange="S.form.rappel=this.checked"><span class="grow small">Je souhaite recevoir un SMS de confirmation et un rappel la veille du rendez-vous</span></label>
-     <p class="small muted">Pas de compte, pas d'application à installer, pas de code SMS. Annulation gratuite jusqu'à ${CONFIG.delaiAnnulationH} h avant. Vos données servent uniquement à la gestion de vos rendez-vous.</p>
+     <p class="small muted">Pas de compte, pas d'application à installer, pas de code SMS. Annulation gratuite jusqu'à ${CONFIG.delaiAnnulationH} h avant. Vos données servent uniquement à la gestion de vos rendez-vous. <a href="#confidentialite">En savoir plus</a></p>
      ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
      <button class="btn accent" style="width:100%;margin-top:8px" type="submit">Confirmer le rendez-vous</button>
    </form>`;
@@ -1027,6 +1029,7 @@ function reserverAvec(staff){
   S.staffF=staff; S.step=1; S.done=null; go('reserver');
   setTimeout(()=>{const e=document.querySelector(".univers"); if(e){ e.style.scrollMarginTop="64px"; e.scrollIntoView({block:"start"}); }},80);
 }
+const PAGE_CONF="<h2 style=\"margin-top:18px\">Protection des données</h2>\n<div class=\"card\"><h3>Qui en est responsable</h3><p>Soizic Marlier (Soizic Coiffure &amp; Esthétique) pour la coiffure et Angélique (Beauty A) pour l'esthétique. Elles partagent l'agenda et le fichier clientèle du salon, avec l'aide d'un proche pour la technique.</p></div>\n<div class=\"card\"><h3>Quelles données et pourquoi</h3><ul class=\"spec\">\n<li>Réservation : nom, téléphone, prestation, date, précision éventuelle. Pour gérer votre rendez-vous.</li>\n<li>Liste d'attente : nom, téléphone, jours souhaités.</li>\n<li>Avis : note, commentaire et prénom affiché, publiés si vous les déposez.</li>\n<li>Fiche tenue au salon : historique, préférences et informations que vous lui confiez (e-mail, adresse, date de naissance, allergies).</li>\n<li>Encaissements : montant, date, mode de paiement, nom.</li></ul>\n<p class=\"small\">Ces traitements servent à fournir le service que vous demandez, et à respecter les obligations comptables. Aucune publicité, aucune revente. N'indiquez pas d'information médicale dans le champ libre.</p></div>\n<div class=\"card\"><h3>SMS</h3><p>Un SMS de confirmation, un rappel la veille (case décochable) et un SMS si le salon déplace votre rendez-vous.</p></div>\n<div class=\"card\"><h3>Qui les reçoit</h3><p>Le salon et ses prestataires techniques : Supabase (base de données, Allemagne), Brevo (envoi des SMS), GitHub (hébergement des pages), Google (police d'écriture : votre adresse IP lui est transmise à l'affichage). Certains sont des sociétés américaines.</p></div>\n<div class=\"card\"><h3>Combien de temps</h3><p>Au maximum 3 ans après votre dernier rendez-vous. Les pièces comptables sont gardées pendant la durée imposée par la loi.</p></div>\n<div class=\"card\"><h3>Vos droits</h3><p>Accès, rectification, effacement, opposition, limitation et portabilité : pour la coiffure, écrivez à soiziccoiffure.coworking@gmail.com ; pour l'esthétique, appelez le 07 67 35 68 96 ; ou demandez au salon. Vous pouvez aussi saisir la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, www.cnil.fr.</p></div>\n<div class=\"card\"><h3>Cookies</h3><p>Aucun cookie publicitaire ni outil de statistiques.</p></div>";
 function viewTeam(){
   return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>
    <div class="card row" style="flex-wrap:nowrap"><div style="font-size:34px;font-weight:700;font-family:'Cormorant Garamond',serif">${BOOKSY.note}</div><div>★★★★★<div class="small muted">${BOOKSY.nombre} avis sur Booksy · relevé du ${BOOKSY.releve} · <a href="${BOOKSY.url}" target="_blank" rel="noopener">voir sur Booksy</a></div></div></div>`+
