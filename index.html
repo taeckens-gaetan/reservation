@@ -273,7 +273,7 @@ textarea{min-height:70px;resize:vertical}
 .mc.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .mc.on .mn{color:#fff}
 .mc.on .mdot{background:#fff;color:var(--accent)}
-.cartes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.cartes img{width:100%;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.25);display:block}
+.carte-img{display:block;width:100%;max-width:320px;max-height:50vh;object-fit:contain;margin:10px auto;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:pointer}
 .seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
 .seg button{flex:1;border:0;background:transparent;padding:7px 10px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -964,6 +964,34 @@ function dlVcf(staff){
     "X-SOCIALPROFILE;type=instagram:https://www.instagram.com/"+c.insta+"/","END:VCARD"].join("\r\n");
   saveFile(v,"text/vcard","contact-"+staff+".vcf");
 }
+// Vue de la carte dans l'appli (pas d'ouverture du fichier image : on ne pouvait plus revenir)
+function ouvrirCarte(staff){
+  if(!CARTES[staff]) return;
+  modal(`<div class="center" id="carte_vue" data-staff="${staff}">
+    <div class="spread"><button class="btn ghost sm" onclick="fermerCarte()">← Retour</button><b>Carte de visite</b></div>
+    <div class="seg" style="margin-top:10px"><button id="carte_recto" onclick="faceCarte('recto')">Recto</button><button id="carte_verso" onclick="faceCarte('verso')">Verso</button></div>
+    <img class="carte-img" id="carte_img" alt="" onclick="faceCarte(this.dataset.face==='recto'?'verso':'recto')">
+    <div class="small muted">Touchez la carte pour la retourner.</div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" onclick="enregistrerCarte()">Enregistrer / partager</button><a class="btn ghost sm" href="cartes/contact-${staff}.vcf" target="_blank" rel="noopener">Ajouter aux contacts</a></div></div>`);
+  faceCarte("recto");
+  history.pushState({carte:1},""); // le bouton « précédent » du téléphone ferme la carte
+}
+function faceCarte(face){
+  const img=$("#carte_img"); if(!img) return;
+  const staff=$("#carte_vue").dataset.staff;
+  img.dataset.face=face; img.src="cartes/"+staff+"-"+face+".png"; img.alt="Carte de visite, "+face;
+  ["recto","verso"].forEach(f=>$("#carte_"+f).classList.toggle("on",f===face));
+}
+function fermerCarte(){ if(history.state&&history.state.carte) history.back(); closeModal(); }
+window.addEventListener("popstate",()=>{ if(document.getElementById("carte_vue")) closeModal(); });
+async function enregistrerCarte(){
+  const img=$("#carte_img"), nom="carte-"+$("#carte_vue").dataset.staff+"-"+img.dataset.face+".png";
+  try{
+    const f=new File([await (await fetch(img.src)).blob()],nom,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; }
+  }catch(e){ if(e.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=img.src; a.download=nom; document.body.appendChild(a); a.click(); a.remove();
+}
 function gcalLink(b){
   const a=toDate(b.date,b.debut), z=toDate(b.date,b.debut+b.duree);
   const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
@@ -1015,7 +1043,7 @@ function viewTeam(){
       <div class="small muted">Présente : ${horairesTexte(st)}</div>
       ${m.facebook?`<div class="small" style="margin-top:6px">Facebook : ${esc(m.facebook)}</div>`:""}
       ${m.instagram?`<div class="small" style="margin-top:6px">Instagram : <a href="https://www.instagram.com/${esc(m.instagram)}/" target="_blank" rel="noopener">@${esc(m.instagram)}</a></div>`:""}
-      ${CARTES[m.staff]?`<div class="small" style="font-weight:700;margin-top:12px">Carte de visite</div><div class="cartes"><img src="cartes/${m.staff}-recto.png" alt="Carte de visite, recto" loading="lazy"><img src="cartes/${m.staff}-verso.png" alt="Carte de visite, verso" loading="lazy"></div><div class="row"><a class="btn ghost sm" href="cartes/${m.staff}-recto.png" download="carte-${m.staff}-recto.png">Enregistrer le recto</a><a class="btn ghost sm" href="cartes/${m.staff}-verso.png" download="carte-${m.staff}-verso.png">Enregistrer le verso</a><a class="btn ghost sm" href="cartes/contact-${m.staff}.vcf">Ajouter aux contacts</a></div>`:""}
+      ${CARTES[m.staff]?`<button class="btn ghost" style="width:100%;margin-top:12px" onclick="ouvrirCarte('${m.staff}')">Carte de visite</button>`:""}
       <button class="btn accent" style="width:100%;margin-top:12px" onclick="S.staffF='${m.staff}';S.step=1;S.done=null;go('reserver')">Réserver avec ${esc(m.nom)}</button>
       ${memberVideos(m.staff)}
       ${memberReviews(m.staff)}
