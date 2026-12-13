@@ -737,7 +737,7 @@ function callCard(sansSms){
   const sms = ids.map(id=>{const st=staffById(id);
     return `<a class="callcard sms ${themeOf(id)==="ba"?"sms-ba":""}" href="sms:${st.portable.replace(/\s/g,"")}">${st.logo?`<img class="sms-logo" src="${st.logo}" alt="">`:`<span class="ico">✉</span>`}
       <span><span class="small">Un empêchement, un retard ? SMS à ${esc(st.nom)}</span><br><b>${st.portable}</b></span><span class="go">SMS</span></a>`;}).join("");
-  return `<a class="callcard" href="tel:+33953909553"><span class="ico">✆</span><span><span class="small">Vous préférez appeler ?</span><br><b>${CONFIG.tel}</b></span><span class="go">Appeler</span></a>`+sms;
+  return (S.view==="mes-rdv"||(S.view==="reserver"&&S.done)) ? sms : "";
 }
 function stepsBar(){
   return `<div class="steps">${[1,2,3].map(i=>`<span class="${S.step>=i?"on":""}"></span>`).join("")}</div>`;
@@ -949,20 +949,6 @@ const CARTES = {
   soizic:    {fn:"Soizic", org:"Soizic Coiffure & Esthétique", titre:"Coiffeuse · Barbier", mobile:"+33695190200", insta:"soizic_coiffure"},
   angelique: {fn:"Angélique", org:"Beauty A", titre:"Esthéticienne", mobile:"+33767356896", insta:"beauty_a59560"}
 };
-// Ajout aux contacts. Sur iPhone, ouvrir la fiche .vcf donne une page blanche (appli sur l'écran d'accueil) :
-// on passe toujours par le menu de partage. S'il échoue, on ne quitte pas la carte, le numéro reste affiché.
-const estIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-const numeroFr=m=>m.replace("+33","0").replace(/(\d\d)(?=\d)/g,"$1 ");
-let VCF={};
-function prechargerContact(staff){ // chargé avant l'appui : iOS n'autorise le partage que juste après le geste
-  fetch("cartes/contact-"+staff+".vcf").then(r=>r.ok?r.blob():null).then(b=>{ if(b) VCF[staff]=new File([b],"contact-"+staff+".vcf",{type:"text/vcard"}); }).catch(()=>{});
-}
-async function ajouterContact(staff){
-  const f=VCF[staff];
-  if(!estIOS()){ window.location.href="cartes/contact-"+staff+".vcf"; return; }
-  try{ await navigator.share({files:[f]}); }
-  catch(e){ if(e.name!=="AbortError") $("#carte_aide").textContent="Partage impossible : appuyez longuement sur le numéro ci-dessous."; }
-}
 // Vue de la carte dans l'appli (pas d'ouverture du fichier image : on ne pouvait plus revenir)
 function ouvrirCarte(staff){
   if(!CARTES[staff]) return;
@@ -971,11 +957,9 @@ function ouvrirCarte(staff){
     <div class="seg" style="margin-top:10px"><button id="carte_recto" onclick="faceCarte('recto')">Recto</button><button id="carte_verso" onclick="faceCarte('verso')">Verso</button></div>
     <img class="carte-img" id="carte_img" alt="" onclick="faceCarte(this.dataset.face==='recto'?'verso':'recto')">
     <div class="small muted">Touchez la carte pour la retourner.</div>
-    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" onclick="enregistrerCarte()">Enregistrer / partager</button><button class="btn ghost sm" onclick="ajouterContact('${staff}')">Ajouter aux contacts</button></div>
-    <p style="margin:10px 0 0"><a href="tel:${CARTES[staff].mobile}" style="font-weight:700">${numeroFr(CARTES[staff].mobile)}</a></p>
-    <div class="small muted" id="carte_aide">Appui long sur le numéro pour l'enregistrer.</div></div>`);
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" onclick="enregistrerCarte()">Enregistrer / partager</button><a class="btn ghost sm" href="cartes/contact-${staff}.vcf">Ajouter aux contacts</a></div>
+    </div>`);
   faceCarte("recto");
-  prechargerContact(staff);
   history.pushState({carte:1},""); // le bouton « précédent » du téléphone ferme la carte
 }
 function faceCarte(face){
@@ -1027,6 +1011,10 @@ function horairesTexte(st){
   const j=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
   return [1,2,3,4,5,6,0].filter(d=>st.horaires[d]).map(d=>`${j[d]} ${hm(st.horaires[d][0])}–${hm(st.horaires[d][1])}`).join(" · ");
 }
+function reserverAvec(staff){
+  S.staffF=staff; S.step=1; S.done=null; go('reserver');
+  setTimeout(()=>{const e=document.querySelector(".univers"); if(e){ e.style.scrollMarginTop="64px"; e.scrollIntoView({block:"start"}); }},80);
+}
 function viewTeam(){
   return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>
    <div class="card row" style="flex-wrap:nowrap"><div style="font-size:34px;font-weight:700;font-family:'Cormorant Garamond',serif">${BOOKSY.note}</div><div>★★★★★<div class="small muted">${BOOKSY.nombre} avis sur Booksy · relevé du ${BOOKSY.releve} · <a href="${BOOKSY.url}" target="_blank" rel="noopener">voir sur Booksy</a></div></div></div>`+
@@ -1046,7 +1034,7 @@ function viewTeam(){
       ${m.facebook?`<div class="small" style="margin-top:6px">Facebook : ${esc(m.facebook)}</div>`:""}
       ${m.instagram?`<div class="small" style="margin-top:6px">Instagram : <a href="https://www.instagram.com/${esc(m.instagram)}/" target="_blank" rel="noopener">@${esc(m.instagram)}</a></div>`:""}
       ${CARTES[m.staff]?`<button class="btn ghost" style="width:100%;margin-top:12px" onclick="ouvrirCarte('${m.staff}')">Carte de visite</button>`:""}
-      <button class="btn accent" style="width:100%;margin-top:12px" onclick="S.staffF='${m.staff}';S.step=1;S.done=null;go('reserver')">Réserver avec ${esc(m.nom)}</button>
+      <button class="btn accent" style="width:100%;margin-top:12px" onclick="reserverAvec('${m.staff}')">Réserver avec ${esc(m.nom)}</button>
       ${memberVideos(m.staff)}
       ${memberReviews(m.staff)}
     </div>`;}).join("")+
