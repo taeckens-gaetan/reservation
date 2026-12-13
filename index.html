@@ -949,18 +949,19 @@ const CARTES = {
   soizic:    {fn:"Soizic", org:"Soizic Coiffure & Esthétique", titre:"Coiffeuse · Barbier", mobile:"+33695190200", insta:"soizic_coiffure"},
   angelique: {fn:"Angélique", org:"Beauty A", titre:"Esthéticienne", mobile:"+33767356896", insta:"beauty_a59560"}
 };
-// Ajout aux contacts. Safari : on ouvre la fiche .vcf dans le même onglet (aperçu « Contacts »).
-// Appli ouverte depuis l'icône d'accueil : l'ouverture directe ne marche pas, on passe par le menu de partage.
+// Ajout aux contacts. Sur iPhone, ouvrir la fiche .vcf donne une page blanche (appli sur l'écran d'accueil) :
+// on passe toujours par le menu de partage. S'il échoue, on ne quitte pas la carte, le numéro reste affiché.
+const estIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const numeroFr=m=>m.replace("+33","0").replace(/(\d\d)(?=\d)/g,"$1 ");
 let VCF={};
 function prechargerContact(staff){ // chargé avant l'appui : iOS n'autorise le partage que juste après le geste
   fetch("cartes/contact-"+staff+".vcf").then(r=>r.ok?r.blob():null).then(b=>{ if(b) VCF[staff]=new File([b],"contact-"+staff+".vcf",{type:"text/vcard"}); }).catch(()=>{});
 }
 async function ajouterContact(staff){
   const f=VCF[staff];
-  if(navigator.standalone&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
-    try{ await navigator.share({files:[f]}); return; }catch(e){ if(e.name==="AbortError") return; }
-  }
-  window.location.href="cartes/contact-"+staff+".vcf";
+  if(!estIOS()){ window.location.href="cartes/contact-"+staff+".vcf"; return; }
+  try{ await navigator.share({files:[f]}); }
+  catch(e){ if(e.name!=="AbortError") $("#carte_aide").textContent="Partage impossible : appuyez longuement sur le numéro ci-dessous."; }
 }
 // Vue de la carte dans l'appli (pas d'ouverture du fichier image : on ne pouvait plus revenir)
 function ouvrirCarte(staff){
@@ -970,7 +971,9 @@ function ouvrirCarte(staff){
     <div class="seg" style="margin-top:10px"><button id="carte_recto" onclick="faceCarte('recto')">Recto</button><button id="carte_verso" onclick="faceCarte('verso')">Verso</button></div>
     <img class="carte-img" id="carte_img" alt="" onclick="faceCarte(this.dataset.face==='recto'?'verso':'recto')">
     <div class="small muted">Touchez la carte pour la retourner.</div>
-    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" onclick="enregistrerCarte()">Enregistrer / partager</button><button class="btn ghost sm" onclick="ajouterContact('${staff}')">Ajouter aux contacts</button></div></div>`);
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" onclick="enregistrerCarte()">Enregistrer / partager</button><button class="btn ghost sm" onclick="ajouterContact('${staff}')">Ajouter aux contacts</button></div>
+    <p style="margin:10px 0 0"><a href="tel:${CARTES[staff].mobile}" style="font-weight:700">${numeroFr(CARTES[staff].mobile)}</a></p>
+    <div class="small muted" id="carte_aide">Appui long sur le numéro pour l'enregistrer.</div></div>`);
   faceCarte("recto");
   prechargerContact(staff);
   history.pushState({carte:1},""); // le bouton « précédent » du téléphone ferme la carte
