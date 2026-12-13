@@ -901,7 +901,7 @@ async function submitBooking(e){
     c={id:newId(),code:b.code,staff:cs.s,svc:cs.id,prestation:cs.n,groupe:cs.g,options:[],prix:cs.p,duree:cs.d,date:S.date,debut:S.time+decal(r,cs),
        client:b.client,note:(r.quand==="avant"?"Avant : ":"Pendant : ")+s.n+" avec Soizic",rappel:b.rappel,source:"en ligne",statut:"confirme",creeLe:b.creeLe,lienDe:b.id};
     b.lie=c.id; }
-  try{ const plan=[]; await SB.rpc("reserver",{docs:c?[b,c]:[b]}).catch(e=>{ throw new Error(/creneau pris/.test(e.message)?"Ce créneau vient d'être pris. Choisissez-en un autre.":"Réservation impossible, réessayez."); });
+  try{ const plan=[]; await SB.rpc("reserver",{docs:c?[b,c]:[b]}).catch(e=>{ throw new Error(/limite atteinte/.test(e.message)?"Trop de réservations en ligne pour le moment. Appelez le salon au 09 53 90 95 53.":/creneau pris/.test(e.message)?"Ce créneau vient d'être pris. Choisissez-en un autre.":"Réservation impossible, réessayez."); });
     mine=[b,...(c?[c]:[]),...mine.filter(x=>x.id!==b.id&&x.id!==(c&&c.id))]; await refreshAll();
     if(b.rappel) fetch(SUPA.url+"/functions/v1/sms",{method:"POST",headers:{apikey:SUPA.key,"Content-Type":"application/json"},body:JSON.stringify({action:"confirmation",id:b.id,tel:b.client.tel,code:b.code})}).catch(()=>{});
     const reps=[]; const opt={pose:s.pose,court:s.court&&!S.opts.size};
@@ -1461,7 +1461,7 @@ async function sendAttente(){
     client:{nom:A.nom.trim(),tel:normTel(A.tel)},statut:"attente",creeLe:new Date().toISOString()};
   try{ await SB.rpc("inscrire_attente",{doc:a}); S.att=null;
     modal(`<div class="center"><div class="ok-ico">✓</div><h2>C'est noté</h2><p>Vous recevrez un SMS dès qu'une place se libère ${a.jours.length>1?"l'un des jours choisis":"ce jour-là"}. La première personne qui réserve prend la place.</p><button class="btn" onclick="closeModal()">Fermer</button></div>`);
-  }catch(e){ $("#att_err").textContent=e.message; }
+  }catch(e){ $("#att_err").textContent=/limite atteinte/.test(e.message)?"Trop de demandes pour le moment. Appelez le salon au 09 53 90 95 53.":e.message; }
 }
 async function marquerPrevenue(id){
   const a=JSON.parse(JSON.stringify(attente.find(x=>x.id===id))); a.statut="prevenue"; a.prevenueLe=new Date().toISOString();
