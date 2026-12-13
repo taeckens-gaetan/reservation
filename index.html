@@ -521,6 +521,18 @@ let mine = [];       // rendez-vous retrouvés par la cliente (téléphone + cod
 let canWrite = true;
 function setStatus(t){$("#status").textContent=t||"";}
 const rowDoc = r=>Object.assign({},r.data,{id:r.id});
+function assainir(d){
+  const ID=/^[A-Za-z0-9_-]{1,60}$/, JOUR=/^\d{4}-\d{2}-\d{2}$/;
+  if(!d||!ID.test(d.id||"")) return null;
+  if("date" in d&&!JOUR.test(d.date)) return null;
+  ["lienDe","lie","serie","rdv"].forEach(k=>{ if(k in d&&!ID.test(d[k])) delete d[k]; });
+  ["duree","debut","prix"].forEach(k=>{ if(k in d) d[k]=Number(d[k])||0; });
+  if(d.pose){ const a=Number(d.pose.debut), b=Number(d.pose.duree); if(a>=0&&b>0) d.pose={debut:a,duree:b}; else delete d.pose; }
+  if("jours" in d) d.jours=(Array.isArray(d.jours)?d.jours:[]).filter(j=>JOUR.test(j));
+  if("options" in d&&!Array.isArray(d.options)) d.options=[];
+  return d;
+}
+const lignes=l=>l.map(r=>assainir(rowDoc(r))).filter(Boolean);
 const SB = {
   tok: (()=>{try{return JSON.parse(localStorage.getItem("sz_session")||"null");}catch(e){return null;}})(),
   head(extra){ const h={apikey:SUPA.key,"Content-Type":"application/json"}; if(SB.tok&&SB.tok.access_token) h.Authorization="Bearer "+SB.tok.access_token; return Object.assign(h,extra||{}); },
@@ -565,12 +577,12 @@ async function refreshAll(){
         toutLire("/rest/v1/rdv?select=id,data&"+encodeURIComponent("data->>date")+"=gte."+since),
         SB.call("/rest/v1/avis?select=id,data&limit=2000"),
         toutLire("/rest/v1/attente?select=id,data")]);
-      bookings=r.map(rowDoc); reviews=a.map(rowDoc); attente=w.map(rowDoc);
+      bookings=lignes(r); reviews=lignes(a); attente=lignes(w);
       await chargeRecettes();
       try{ clientsDocs=(await toutLire("/rest/v1/clients?select=id,data")).map(rowDoc); }catch(e){ /* table clients pas encore créée */ }
     }else{
       const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
-      bookings=r; reviews=a.map(rowDoc); attente=[];
+      bookings=r.map(assainir).filter(Boolean); reviews=lignes(a); attente=[];
     }
     idxDirty(); setStatus("");
   }catch(e){
@@ -1192,7 +1204,7 @@ function viewLookup(){
 }
 async function doLookup(e){
   e.preventDefault(); const L=S.lookup; L.err=""; L.res=null;
-  try{ mine=await SB.rpc("retrouver",{p_tel:normTel(L.tel),p_code:L.code.trim().toUpperCase()}); }
+  try{ mine=(await SB.rpc("retrouver",{p_tel:normTel(L.tel),p_code:L.code.trim().toUpperCase()})).map(assainir).filter(Boolean); }
   catch(err){ L.err="Recherche impossible, réessayez."; render(); return; }
   const tous=mine.filter(x=>!x.lienDe);
   const now=Date.now(), fut=tous.filter(x=>toDate(x.date,x.debut).getTime()>=now).sort((a,c)=>toDate(a.date,a.debut)-toDate(c.date,c.debut)),
@@ -1658,7 +1670,7 @@ async function doCancel(id,pro){
   const b=docOf(id); if(!b) return;
   try{
     if(pro){ const nb=JSON.parse(JSON.stringify(b)); nb.statut="annule"; nb.annuleLe=new Date().toISOString(); nb.annulePar="salon"; await saveBooking(nb); }
-    else{ await SB.rpc("annuler_client",{p_id:id,p_tel:b.client.tel,p_code:b.code}); mine=await SB.rpc("retrouver",{p_tel:b.client.tel,p_code:b.code}); await refreshAll(); }
+    else{ await SB.rpc("annuler_client",{p_id:id,p_tel:b.client.tel,p_code:b.code}); mine=(await SB.rpc("retrouver",{p_tel:b.client.tel,p_code:b.code})).map(assainir).filter(Boolean); await refreshAll(); }
     closeModal(); render();
   }catch(err){ const e=$("#c_err"); if(e) e.textContent=/24 h/.test(err.message)?"Annulation en ligne impossible à moins de 24 h : appelez le salon.":err.message; }
 }
