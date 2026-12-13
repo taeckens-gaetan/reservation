@@ -1724,9 +1724,9 @@ const cKey=(tel,nom)=>tel?tel:"n:"+String(nom||"").trim().toLowerCase();
 const cSort=c=>{ const w=String(c.nom||"").trim().split(/\s+/); return cNorm((w.length>1?w.slice(1).join(" ")+" "+w[0]:w[0])||"~"); }; // tri par nom de famille (le prénom est le premier mot)
 const cNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function listeClients(){
-  const m=new Map();
-  const get=(tel,nom)=>{ const k=cKey(tel,nom); if(!m.has(k)) m.set(k,{key:k,tel:tel||"",nom:nom||"",email:"",note:"",allergies:"",adresse:"",naissance:"",tags:"",docId:null,rdv:[]}); return m.get(k); };
-  for(const d of clientsDocs){ const tel=normTel(d.tel); const c=get(tel,d.nom); c.docId=d.id; c.nom=d.nom||c.nom; c.email=d.email||""; c.note=d.note||""; c.allergies=d.allergies||""; c.adresse=d.adresse||""; c.naissance=d.naissance||""; c.tags=d.tags||""; }
+  const m=new Map(), autres=new Map(); // 2e numéro -> même fiche
+  const get=(tel,nom)=>{ const k=autres.get(tel)||cKey(tel,nom); if(!m.has(k)) m.set(k,{key:k,tel:tel||"",nom:nom||"",email:"",note:"",allergies:"",adresse:"",naissance:"",tags:"",docId:null,rdv:[]}); return m.get(k); };
+  for(const d of clientsDocs){ const tel=normTel(d.tel); const c=get(tel,d.nom); c.tel2=normTel(d.tel2); if(c.tel2) autres.set(c.tel2,c.key); c.docId=d.id; c.nom=d.nom||c.nom; c.email=d.email||""; c.note=d.note||""; c.allergies=d.allergies||""; c.adresse=d.adresse||""; c.naissance=d.naissance||""; c.tags=d.tags||""; }
   for(const b of bookings){
     if(b.source==="blocage"||b.lienDe||!b.client||!(b.client.nom||b.client.tel)) continue;
     const tel=normTel(b.client.tel); const c=get(tel,b.client.nom); c.rdv.push(b);
@@ -1751,7 +1751,7 @@ function viewClients(){
 }
 function clientsHtml(q){
   const all=listeClients(), t=cNorm(q).trim(), td=normTel(q);
-  const L=!t?all:all.filter(c=>cNorm(c.nom).includes(t)||(td.length>=3&&c.tel.includes(td)));
+  const L=!t?all:all.filter(c=>cNorm(c.nom).includes(t)||(td.length>=3&&(c.tel.includes(td)||(c.tel2||"").includes(td))));
   if(!L.length) return `<p class="small muted">${all.length?"Aucun client / cliente ne correspond.":"Aucun client / cliente pour l'instant. Ils apparaissent ici dès le premier RDV, ou par « Importer »."}</p>`;
   return `<div class="small muted" style="margin:4px 0">${L.length} client(e)${L.length>1?"s":""}${t?" trouvé(e)"+(L.length>1?"s":""):""}</div>`+L.slice(0,300).map((c,i,arr)=>{ const lt=(cSort(c)[0]||"#").toUpperCase(), nouv=i===0||lt!==(cSort(arr[i-1])[0]||"#").toUpperCase();
     return (nouv?`<div style="font-weight:700;margin:12px 0 2px;color:var(--accent)">${esc(/[A-Z]/.test(lt)?lt:"#")}</div>`:"")+    `<div class="appt" style="cursor:pointer" onclick="openClient('${esc(c.key).replace(/'/g,"&#39;")}')"><div class="spread"><b>${esc(c.nom||"Sans nom")}</b><span class="small muted">${c.nbVisites} visite${c.nbVisites>1?"s":""}</span></div>
@@ -1765,7 +1765,7 @@ function openClient(k){
   const c=clientByKey(k); if(!c) return;
   const kk=esc(c.key).replace(/'/g,"&#39;");
   modal(`<h2>${esc(c.nom||"Sans nom")}</h2>
-   <p class="small">${c.tel?`<a href="tel:${esc(c.tel)}">📞 ${esc(c.tel)}</a> · <a href="sms:${esc(c.tel)}">SMS</a>`:"Pas de téléphone"}${c.email?" · "+esc(c.email):""}</p>
+   <p class="small">${c.tel?`<a href="tel:${esc(c.tel)}">📞 ${esc(c.tel)}</a> · <a href="sms:${esc(c.tel)}">SMS</a>`:"Pas de téléphone"}${c.tel2?` · <a href="tel:${esc(c.tel2)}">📞 ${esc(c.tel2)}</a> · <a href="sms:${esc(c.tel2)}">SMS</a>`:""}${c.email?" · "+esc(c.email):""}</p>
    ${c.tags?`<p class="small">${c.tags.split(",").map(x=>x.trim()).filter(Boolean).map(x=>`<span class="pill">${esc(x)}</span>`).join(" ")}</p>`:""}
    ${c.allergies?`<p class="small" style="color:#b3261e"><b>⚠ Allergies :</b> ${esc(c.allergies)}</p>`:""}
    ${c.note?`<p class="small">📝 ${esc(c.note)}</p>`:""}
@@ -1787,6 +1787,7 @@ function editClient(k){
    <form onsubmit="saveClient(event,'${kk}')">
     <label>Nom *</label><input id="k_nom" value="${esc(c.nom)}" required>
     <label>Téléphone</label><input id="k_tel" type="tel" value="${esc(c.tel)}">
+    <label>2e téléphone</label><input id="k_tel2" type="tel" value="${esc(c.tel2||"")}">
     <label>E-mail</label><input id="k_email" type="email" value="${esc(c.email)}">
     <label>Allergies</label><input id="k_all" value="${esc(c.allergies)}" placeholder="Ex. : ammoniaque, latex…">
     <label>Note (visible par Soizic et Angélique)</label><input id="k_note" value="${esc(c.note)}" placeholder="Habitudes, préférences…">
@@ -1797,9 +1798,10 @@ function editClient(k){
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn ghost" onclick="${k===null?"closeModal()":"openClient('"+kk+"')"}">Retour</button><button class="btn accent">Enregistrer</button></div>
    </form>`);
 }
-async function majRdvClient(c,nom,tel){
-  for(const b of c.rdv){ if(b.client.nom===nom&&normTel(b.client.tel)===tel) continue;
-    const nb=JSON.parse(JSON.stringify(b)); nb.client=Object.assign({},nb.client,{nom,tel});
+async function majRdvClient(c,nom,tel,tel2){
+  for(const b of c.rdv){ const bt=tel2&&normTel(b.client.tel)===tel2?tel2:tel; // un RDV pris avec le 2e numéro le garde
+    if(b.client.nom===nom&&normTel(b.client.tel)===bt) continue;
+    const nb=JSON.parse(JSON.stringify(b)); nb.client=Object.assign({},nb.client,{nom,tel:bt});
     await SB.upsert("rdv",nb); const i=bookings.findIndex(x=>x.id===b.id); if(i>=0) bookings[i]=nb; }
   idxDirty();
 }
@@ -1810,12 +1812,13 @@ async function saveDocClient(docId,d){
 async function saveClient(e,k){
   e.preventDefault(); const old=k?clientByKey(k):null;
   const nom=$("#k_nom").value.trim(), tel=normTel($("#k_tel").value), email=$("#k_email").value.trim(), note=$("#k_note").value.trim();
-  const plus={allergies:$("#k_all").value.trim(),tags:$("#k_tags").value.trim(),naissance:$("#k_nai").value,adresse:$("#k_adr").value.trim()};
-  const clash=listeClients().find(x=>x.key===cKey(tel,nom)&&(!old||x.key!==old.key));
+  let tel2=normTel($("#k_tel2").value); if(tel2===tel) tel2="";
+  const plus={tel2,allergies:$("#k_all").value.trim(),tags:$("#k_tags").value.trim(),naissance:$("#k_nai").value,adresse:$("#k_adr").value.trim()};
+  const clash=listeClients().find(x=>(!old||x.key!==old.key)&&(x.key===cKey(tel,nom)||[tel,tel2].some(n=>n&&(x.tel===n||x.tel2===n))));
   if(clash){ $("#k_err").textContent="Ce client / cette cliente existe déjà ("+(clash.nom||clash.tel)+"). Utilisez « Fusionner »."; return; }
   try{
     await saveDocClient(old&&old.docId,Object.assign({nom,tel,email,note,creeLe:new Date().toISOString()},plus));
-    if(old) await majRdvClient(old,nom,tel);
+    if(old) await majRdvClient(old,nom,tel,tel2);
     closeModal(); render();
   }catch(err){ $("#k_err").textContent=/clients/.test(err.message||"")||err.status===404?"Table « clients » absente : exécutez supabase_04_clients.sql.":"Enregistrement impossible, réessayez."; }
 }
@@ -1838,8 +1841,10 @@ async function doMerge(kA,kB){
   const A=clientByKey(kA), B=clientByKey(kB); if(!A||!B) return;
   if(!confirm("Fusionner « "+B.nom+" » dans « "+A.nom+" » ?\n"+B.rdv.length+" rendez-vous passeront sur "+A.nom+".")) return;
   try{
-    await saveDocClient(A.docId,{nom:A.nom,tel:A.tel||B.tel,email:A.email||B.email,note:[A.note,B.note].filter(Boolean).join(" · "),allergies:[A.allergies,B.allergies].filter(Boolean).join(" · "),tags:[A.tags,B.tags].filter(Boolean).join(", "),naissance:A.naissance||B.naissance,adresse:A.adresse||B.adresse,creeLe:new Date().toISOString()});
-    await majRdvClient(B,A.nom,A.tel||B.tel);
+    const nums=[...new Set([A.tel,A.tel2,B.tel,B.tel2].filter(Boolean))], tel=nums[0]||"", tel2=nums[1]||"";
+    const enTrop=nums.length>2?"Autre(s) numéro(s) : "+nums.slice(2).join(", "):"";
+    await saveDocClient(A.docId,{nom:A.nom,tel,tel2,email:A.email||B.email,note:[A.note,B.note,enTrop].filter(Boolean).join(" · "),allergies:[A.allergies,B.allergies].filter(Boolean).join(" · "),tags:[A.tags,B.tags].filter(Boolean).join(", "),naissance:A.naissance||B.naissance,adresse:A.adresse||B.adresse,creeLe:new Date().toISOString()});
+    await majRdvClient(B,A.nom,tel,tel2);
     if(B.docId){ await SB.call("/rest/v1/clients?id=eq."+encodeURIComponent(B.docId),{method:"DELETE",headers:{Prefer:"return=minimal"}}); clientsDocs=clientsDocs.filter(x=>x.id!==B.docId); }
     closeModal(); render();
   }catch(err){ const e=$("#m_err"); if(e) e.textContent="Fusion impossible, réessayez."; }
@@ -1879,7 +1884,7 @@ function lireImport(inp){
   const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader();
   r.onload=()=>{ try{
       const rows=parseCSV(String(r.result)); if(rows.length<2) throw new Error("Fichier vide.");
-      const connus=new Set(listeClients().map(c=>c.key)); const vus=new Set();
+      const connus=new Set(listeClients().flatMap(c=>c.tel2?[c.key,c.tel2]:[c.key])); const vus=new Set();
       importLignes=mapCSV(rows).filter(x=>{ const k=cKey(x.tel,x.nom); if(connus.has(k)||vus.has(k)) return false; vus.add(k); return true; });
       $("#i_prev").innerHTML="<b>"+importLignes.length+" nouveau(x) client(e)(s)</b> à importer ("+(rows.length-1-importLignes.length)+" ignorée(s) : doublons ou lignes vides).<br>Aperçu :<br>"+importLignes.slice(0,5).map(x=>esc(x.nom)+" · "+esc(x.tel||"sans téléphone")).join("<br>");
       $("#i_go").style.display=importLignes.length?"":"none"; $("#i_err").textContent="";
