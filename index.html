@@ -283,6 +283,15 @@ a{color:var(--accent)}
 .modal{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 24px;max-height:88vh;overflow:auto}
 @media(min-width:600px){.modal-bg{align-items:center}.modal{border-radius:18px}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gdots{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
+.gdots i{width:7px;height:7px;border-radius:4px;background:#cfcfcf;transition:all .25s}
+.gdots i.on{width:18px;background:var(--ink,#111)}
+.cta-fixe{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;gap:8px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(247,247,247,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+.cta-fixe.on{display:flex}
+.cta-fixe a.res{flex:1;text-align:center;background:#111;color:#fff;padding:13px;border-radius:999px;font-weight:700;text-decoration:none}
+.cta-fixe a.ico{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:20px}
+.btn,.slot,.cta-fixe a{transition:transform .12s}
+.btn:active,.slot:active,.cta-fixe a:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -305,6 +314,7 @@ a{color:var(--accent)}
 </nav>
 <main class="wrap" id="app"></main>
 <footer class="small muted" style="text-align:center;padding:8px 16px 90px"><a href="#confidentialite">Protection des données</a><br>© 2026 Gaëtan Taeckens · Tous droits réservés</footer>
+<div class="cta-fixe" id="ctaFixe"><a class="res" href="#reserver">Réserver</a><a class="ico" href="tel:+33953909553" aria-label="Appeler le salon">📞</a><a class="ico" href="https://www.google.com/maps/dir/?api=1&destination=5%20rue%20de%20Wervicq%2C%2059560%20Comines" target="_blank" rel="noopener" aria-label="Itinéraire vers le salon">🧭</a></div>
 <footer class="foot"><button class="linkbtn" onclick="openQR()">Partager l'appli · QR code</button></footer>
 <div id="barHost"></div>
 <div id="modalHost"></div>
@@ -735,13 +745,26 @@ function render(){
   $("#barHost").innerHTML=bar;
   const v=visibles(), m=moyenne(v);
   $("#headStars").innerHTML = m ? `<a href="#equipe" style="color:#111;text-decoration:none">${etoiles(m)} <b>${fmtNote(m)}</b> <span class="muted">· ${v.length} avis vérifié${v.length>1?"s":""}</span></a>` : "";
+  majVivant();
   const sel=document.querySelector(".day.on"); if(sel) sel.scrollIntoView({block:"nearest",inline:"center"});
 }
 
 function gallery(){
   if(!PHOTOS.length) return "";
-  return `<div class="gallery">${PHOTOS.map(p=>`<figure><img src="${esc(p.src)}" alt="${esc(p.legende)}" loading="lazy"><figcaption>${esc(p.legende)}</figcaption></figure>`).join("")}</div>`;
+  return `<div class="gallery">${PHOTOS.map(p=>`<figure><img src="${esc(p.src)}" alt="${esc(p.legende)}" loading="lazy"><figcaption>${esc(p.legende)}</figcaption></figure>`).join("")}</div><div class="gdots">${PHOTOS.map((p,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`;
 }
+let galPause=0;
+const galStop=e=>{ if(e.target.closest&&e.target.closest(".gallery")) galPause=Date.now()+12000; };
+document.addEventListener("touchstart",galStop,{passive:true}); document.addEventListener("mousedown",galStop);
+function galIdx(g){ let b=0,d=1e9; [...g.children].forEach((x,i)=>{ const k=Math.abs(x.offsetLeft-g.offsetLeft-g.scrollLeft); if(k<d){ d=k; b=i; } }); return b; }
+document.addEventListener("scroll",e=>{ const g=e.target; if(g&&g.classList&&g.classList.contains("gallery")){ const p=g.nextElementSibling; if(p&&p.classList.contains("gdots")){ const i=galIdx(g); [...p.children].forEach((d,k)=>d.classList.toggle("on",k===i)); } } },true);
+setInterval(()=>{
+  if(document.hidden||Date.now()<galPause||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const g=document.querySelector(".gallery"); if(!g||g.children.length<2) return;
+  const r=g.getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight) return;
+  const i=(galIdx(g)+1)%g.children.length; g.scrollTo({left:g.children[i].offsetLeft-g.offsetLeft,behavior:"smooth"});
+},4000);
+function majVivant(){ const c=document.getElementById("ctaFixe"); if(c) c.classList.toggle("on",["equipe","tarifs"].includes(S.view)); }
 function callCard(sansSms){
   // contexte : la prestataire en cours de réservation si on la connaît, sinon toutes
   let ids = sansSms ? [] : ACTIFS.filter(s=>s.portable).map(s=>s.id);
@@ -1030,7 +1053,7 @@ function reserverAvec(staff){
 }
 const PAGE_CONF="<h2 style=\"margin-top:18px\">Protection des données</h2>\n<div class=\"card\"><h3>Qui en est responsable</h3><p>Soizic Marlier (Soizic Coiffure &amp; Esthétique) pour la coiffure et Angélique (Beauty A) pour l'esthétique. Elles partagent l'agenda et le fichier clientèle du salon, avec l'aide d'un proche pour la technique.</p></div>\n<div class=\"card\"><h3>Quelles données et pourquoi</h3><ul class=\"spec\">\n<li>Réservation : nom, téléphone, prestation, date, précision éventuelle. Pour gérer votre rendez-vous.</li>\n<li>Liste d'attente : nom, téléphone, jours souhaités.</li>\n<li>Avis : note, commentaire et prénom affiché, publiés si vous les déposez.</li>\n<li>Fiche tenue au salon : historique, préférences et informations que vous lui confiez (e-mail, adresse, date de naissance, allergies).</li>\n<li>Encaissements : montant, date, mode de paiement, nom.</li></ul>\n<p class=\"small\">Ces traitements servent à fournir le service que vous demandez, et à respecter les obligations comptables. Aucune publicité, aucune revente. N'indiquez pas d'information médicale dans le champ libre.</p></div>\n<div class=\"card\"><h3>SMS</h3><p>Un SMS de confirmation, un rappel la veille (case décochable) et un SMS si le salon déplace votre rendez-vous.</p></div>\n<div class=\"card\"><h3>Qui les reçoit</h3><p>Le salon et ses prestataires techniques : Supabase (base de données, Allemagne), Brevo (envoi des SMS), GitHub (hébergement des pages), Google (police d'écriture : votre adresse IP lui est transmise à l'affichage). Certains sont des sociétés américaines.</p></div>\n<div class=\"card\"><h3>Combien de temps</h3><p>Au maximum 3 ans après votre dernier rendez-vous. Les pièces comptables sont gardées pendant la durée imposée par la loi.</p></div>\n<div class=\"card\"><h3>Vos droits</h3><p>Accès, rectification, effacement, opposition, limitation et portabilité : pour la coiffure, écrivez à soiziccoiffure.coworking@gmail.com ; pour l'esthétique, appelez le 07 67 35 68 96 ; ou demandez au salon. Vous pouvez aussi saisir la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, www.cnil.fr.</p></div>\n<div class=\"card\"><h3>Cookies</h3><p>Aucun cookie publicitaire ni outil de statistiques.</p></div>";
 function viewTeam(){
-  return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>`+
+  return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>${gallery()}`+
   EQUIPE.map(m=>{const st=staffById(m.staff);
     return `<div class="card team ${themeOf(m.staff)}">
       <div class="row" style="flex-wrap:nowrap">
