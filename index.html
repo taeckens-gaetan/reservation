@@ -292,6 +292,15 @@ a{color:var(--accent)}
 .cta-fixe a.ico{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:20px}
 .btn,.slot,.cta-fixe a{transition:transform .12s}
 .btn:active,.slot:active,.cta-fixe a:active{transform:scale(.97)}
+.prochain{color:#3a7d44;font-weight:600;margin-top:2px}
+@keyframes apparait{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:no-preference){
+  #app.entree>*{animation:apparait .4s ease both}
+  #app.entree>*:nth-child(2){animation-delay:.05s}
+  #app.entree>*:nth-child(3){animation-delay:.1s}
+  #app.entree>*:nth-child(4){animation-delay:.15s}
+  #app.entree>*:nth-child(n+5){animation-delay:.2s}
+}
 </style>
 </head>
 <body>
@@ -594,7 +603,7 @@ async function refreshAll(){
       const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
       bookings=r.map(assainir).filter(Boolean); reviews=lignes(a); attente=[];
     }
-    idxDirty(); setStatus("");
+    idxDirty(); setStatus(""); window.donneesOk=true;
   }catch(e){
     if(SB.pro&&e.status===401){ SB.logout(); }
     setStatus("Connexion au serveur impossible pour l'instant. Nouvel essai en cours…");
@@ -714,7 +723,8 @@ function totalOf(){
   return {p,d,cp,tot:p+cp};
 }
 function go(v){location.hash=v;}
-window.addEventListener("hashchange",()=>{route();});
+window.addEventListener("hashchange",()=>{route(); const a=$("#app"); a.classList.remove("entree"); void a.offsetWidth; a.classList.add("entree");});
+document.addEventListener("DOMContentLoaded",()=>{ const a=$("#app"); if(a) a.classList.add("entree"); });
 function route(){
   const h=(location.hash||"#reserver").slice(1);
   S.view=["reserver","tarifs","equipe","avis","mes-rdv","pro","confidentialite"].includes(h)?h:"reserver";
@@ -779,12 +789,36 @@ function stepsBar(){
   return `<div class="steps">${[1,2,3].map(i=>`<span class="${S.step>=i?"on":""}"></span>`).join("")}</div>`;
 }
 
+const PC={ref:null,len:-1,min:-1,m:new Map()};
+function prochainCreneau(s){
+  const min=Math.floor(Date.now()/60000);
+  if(PC.ref!==bookings||PC.len!==bookings.length||PC.min!==min){ PC.ref=bookings; PC.len=bookings.length; PC.min=min; PC.m=new Map(); }
+  const k=s.s+"|"+s.d+"|"+(s.pose?s.pose.debut+"-"+s.pose.duree:"")+"|"+(s.court?1:0);
+  if(!PC.m.has(k)){
+    let r=null; const b=new Date();
+    for(let i=0;i<CONFIG.joursOuvertsEnLigne&&!r;i++){
+      const ds=ymd(new Date(b.getFullYear(),b.getMonth(),b.getDate()+i));
+      const sl=freeSlots(s.s,ds,s.d,{pose:s.pose,court:!!s.court});
+      if(sl.length) r={ds,t:sl[0]};
+    }
+    PC.m.set(k,r);
+  }
+  return PC.m.get(k);
+}
+function prochainHtml(s){
+  if(!window.donneesOk) return "";
+  const r=prochainCreneau(s);
+  if(!r) return `<div class="m prochain" style="color:var(--muted,#777);font-weight:400">Aucun créneau libre pour l'instant</div>`;
+  const auj=ymd(new Date()), dem=ymd(new Date(Date.now()+864e5));
+  const j=r.ds===auj?"aujourd'hui":r.ds===dem?"demain":toDate(r.ds,720).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit"});
+  return `<div class="m prochain">⏱ Prochain créneau : ${j} ${hm(r.t)}</div>`;
+}
 function serviceList(onclick){
   return GROUPS.map(g=>{
     const items=SERVICES.filter(s=>s.g===g && (!S.staffF||s.s===S.staffF) && (!S.lm||(s.s===S.lm.staff&&s.d<=S.lm.duree)) && (!S.q || (s.g+" "+s.n).toLowerCase().includes(S.q.toLowerCase())));
     if(!items.length) return "";
     return `<details class="group ${themeOf(items[0].s)}" data-k="${esc(g)}" ${S.q?"open":""}><summary><span>${esc(g)}</span><span class="cnt">${items.length} ›</span></summary>
-      ${items.map(s=>`<div class="svc"><div><div class="n">${esc(s.n)}</div><div class="m">${dur(s.d)} · ${esc(staffById(s.s).nom)}</div></div>
+      ${items.map(s=>`<div class="svc"><div><div class="n">${esc(s.n)}</div><div class="m">${dur(s.d)} · ${esc(staffById(s.s).nom)}</div>${prochainHtml(s)}</div>
         <div class="row"><span class="p">${s.from?"dès ":""}${eur(s.p)}</span>${onclick?`<button class="btn sm" onclick="pickSvc('${s.id}')">Choisir</button>`:""}</div></div>`).join("")}
     </details>`;
   }).join("");
