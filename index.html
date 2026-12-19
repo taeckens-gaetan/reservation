@@ -1824,10 +1824,47 @@ function listeClients(){
   }
   return [...m.values()].sort((a,z)=>cSort(a).localeCompare(cSort(z),"fr"));
 }
+const PURGE={depart:"2027-01-01",annees:3};
+function echeancePurge(c){
+  let der=PURGE.depart;
+  for(const b of c.rdv){ if(b.date&&b.date>der) der=b.date; }
+  return (Number(der.slice(0,4))+PURGE.annees)+der.slice(4);
+}
+const aPurger=()=>{ const auj=ymd(new Date()); return listeClients().filter(c=>!c.nbAvenir&&echeancePurge(c)<=auj); };
+function purgeBandeau(){
+  const n=aPurger().length;
+  return n?`<div class="annonce" style="cursor:pointer;background:#fdecea;border-color:#f3b8b2" onclick="openPurge()">🗑 ${n} fiche${n>1?"s":""} sans RDV depuis plus de ${PURGE.annees} ans : à supprimer (touchez pour voir)</div>`:"";
+}
+function openPurge(){
+  const L=aPurger(), fr=d=>toDate(d,720).toLocaleDateString("fr-FR");
+  modal(`<h2>Fiches à supprimer</h2>
+   <p class="small muted">Sans RDV depuis plus de ${PURGE.annees} ans. Rien n'est supprimé sans votre clic. Une suppression efface la fiche et tous ses rendez-vous, définitivement.</p>
+   <div style="max-height:50vh;overflow:auto">${L.length?L.map(c=>`<div class="spread" style="padding:7px 0;border-top:1px solid #eee"><span class="small"><b>${esc(c.nom||"Sans nom")}</b> · ${esc(c.tel||"sans téléphone")}<br><span class="muted">dernier RDV : ${c.derniere?fr(c.derniere):"aucun"}</span></span><button class="btn ghost sm" onclick="supprimerClient('${esc(c.key).replace(/'/g,"&#39;")}',true)">Supprimer</button></div>`).join(""):'<p class="small muted">Aucune fiche à supprimer.</p>'}</div>
+   <div id="pg_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${L.length>1?`<button class="btn accent" onclick="purgerTout()">Tout supprimer (${L.length})</button>`:""}</div>`);
+}
+async function effaceClient(c){
+  for(const b of c.rdv){ await SB.call("/rest/v1/rdv?id=eq."+encodeURIComponent(b.id),{method:"DELETE",headers:{Prefer:"return=minimal"}}); bookings=bookings.filter(x=>x.id!==b.id); }
+  if(c.docId){ await SB.call("/rest/v1/clients?id=eq."+encodeURIComponent(c.docId),{method:"DELETE",headers:{Prefer:"return=minimal"}}); clientsDocs=clientsDocs.filter(x=>x.id!==c.docId); }
+  idxDirty();
+}
+async function supprimerClient(k,retourListe){
+  const c=clientByKey(k); if(!c) return;
+  if(c.nbAvenir&&!confirm("⚠ « "+c.nom+" » a "+c.nbAvenir+" RDV à venir, qui seront aussi supprimés. Continuer ?")) return;
+  if(!confirm("Supprimer définitivement « "+(c.nom||"Sans nom")+" » ?\nLa fiche et ses "+c.rdv.length+" rendez-vous seront effacés. Impossible d'annuler.")) return;
+  try{ await effaceClient(c); if(retourListe) openPurge(); else closeModal(); render(); }
+  catch(e){ const x=$("#pg_err"); if(x) x.textContent="Suppression impossible, réessayez."; else alert("Suppression impossible, réessayez."); }
+}
+async function purgerTout(){
+  const L=aPurger(); if(!L.length) return;
+  if(!confirm("Supprimer définitivement ces "+L.length+" fiches et tous leurs rendez-vous ?\nImpossible d'annuler.")) return;
+  try{ for(const c of L) await effaceClient(c); closeModal(); render(); }
+  catch(e){ const x=$("#pg_err"); if(x) x.textContent="Suppression interrompue, réessayez (les fiches déjà effacées le restent)."; render(); }
+}
 function viewClients(){
   const q=S.pro.q||"";
   return `<div class="spread" style="margin:14px 0 8px"><h3 style="margin:0">Clients / Clientes</h3><span class="row"><button class="btn ghost sm" onclick="openImport()">Importer</button><button class="btn accent sm" onclick="openClient(null)">+ Client(e)</button></span></div>
-   <input id="cl_q" type="search" placeholder="Rechercher un nom ou un téléphone" value="${esc(q)}" oninput="S.pro.q=this.value;drawClients()" style="margin-bottom:8px">
+   ${purgeBandeau()}<input id="cl_q" type="search" placeholder="Rechercher un nom ou un téléphone" value="${esc(q)}" oninput="S.pro.q=this.value;drawClients()" style="margin-bottom:8px">
    <div id="cl_list">${clientsHtml(q)}</div>`;
 }
 function clientsHtml(q){
@@ -1852,7 +1889,7 @@ function openClient(k){
    ${c.note?`<p class="small">📝 ${esc(c.note)}</p>`:""}
    ${c.adresse||c.naissance?`<p class="small muted">${c.adresse?"🏠 "+esc(c.adresse):""}${c.adresse&&c.naissance?" · ":""}${c.naissance?"🎂 "+toDate(c.naissance,720).toLocaleDateString("fr-FR"):""}</p>`:""}
    <div class="kpis" style="margin:8px 0"><div class="kpi"><b>${c.nbVisites}</b><span class="small muted">Visites</span></div><div class="kpi"><b>${c.nbAvenir}</b><span class="small muted">À venir</span></div><div class="kpi"><b>${c.nbAnnul}</b><span class="small muted">Annulations</span></div></div>
-   <div class="row" style="margin:8px 0"><button class="btn accent sm" onclick="rdvPour('${kk}')">+ Nouveau RDV</button><button class="btn ghost sm" onclick="editClient('${kk}')">✏️ Modifier</button><button class="btn ghost sm" onclick="mergeClient('${kk}')">Fusionner</button></div>
+   <div class="row" style="margin:8px 0"><button class="btn accent sm" onclick="rdvPour('${kk}')">+ Nouveau RDV</button><button class="btn ghost sm" onclick="editClient('${kk}')">✏️ Modifier</button><button class="btn ghost sm" onclick="mergeClient('${kk}')">Fusionner</button><button class="btn ghost sm" style="color:#b3261e" onclick="supprimerClient('${kk}')">🗑 Supprimer</button></div>
    <h3 style="margin:12px 0 4px">Historique (${c.rdv.length})</h3>
    <div style="max-height:40vh;overflow:auto">${c.rdv.length?c.rdv.map(b=>`<div class="small" style="padding:5px 0;border-top:1px solid #eee;cursor:pointer" onclick="openRdv('${b.id}')"><b>${toDate(b.date,720).toLocaleDateString("fr-FR")} ${hm(b.debut)}</b> · ${esc(b.prestation)} · ${esc((staffById(b.staff)||{}).nom||b.staff)}${active(b)?"":" · <span class=\"muted\">annulé</span>"}</div>`).join(""):`<p class="small muted">Aucun rendez-vous.</p>`}</div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button></div>`);
