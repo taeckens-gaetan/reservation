@@ -350,9 +350,8 @@ const STAFF = [
 ];
 const ACTIFS = STAFF.filter(s=>s.actif);
 const themeOf = id=>{const s=STAFF.find(x=>x.id===id); return s&&s.theme!=="neutre"?s.theme:"";};
-// Avis publiés sur Booksy (recopiés tels quels, source affichée). Relevé du 22/11/2026.
-const BOOKSY = {note:"5,0", nombre:166, releve:"22 novembre 2026",
-  url:"https://booksy.com/fr-fr/59268_soizic-coiffure-et-esthetique_salon-de-coiffure_110794_warneton",
+// Avis de clientes recueillis avant la réservation en ligne (recopiés tels quels)
+const AVIS_SALON = {
   avis:[
     {prenom:"Florine", staff:"soizic", prestation:"Coupe enfant", texte:"Un salon au top ! ❤️ Une coiffeuse adorable, à l’écoute et très professionnelle. On se sent tout de suite à l’aise et on ressort toujours ravie du résultat. Elle prend le temps de conseiller et réalise un travail magnifique. Je recommande les yeux fermés ! 🥰✨"},
     {prenom:"Christine", staff:"soizic", prestation:"Shampooing coupe brushing", texte:"comme toujours la coupe de Soizic est parfaite 😊. Et j'adore papoter avec elle 😃."},
@@ -735,7 +734,7 @@ function render(){
   open.forEach(k=>{const d=document.querySelector('details[data-k="'+CSS.escape(k)+'"]'); if(d) d.open=true;});
   $("#barHost").innerHTML=bar;
   const v=visibles(), m=moyenne(v);
-  $("#headStars").innerHTML = m ? `<a href="#equipe" style="color:#111;text-decoration:none">${etoiles(m)} <b>${fmtNote(m)}</b> <span class="muted">· ${v.length} avis vérifié${v.length>1?"s":""}</span></a>` : `<a href="#equipe" style="color:#111;text-decoration:none">★★★★★ <b>${BOOKSY.note}</b> <span class="muted">· ${BOOKSY.nombre} avis sur Booksy</span></a>`;
+  $("#headStars").innerHTML = m ? `<a href="#equipe" style="color:#111;text-decoration:none">${etoiles(m)} <b>${fmtNote(m)}</b> <span class="muted">· ${v.length} avis vérifié${v.length>1?"s":""}</span></a>` : "";
   const sel=document.querySelector(".day.on"); if(sel) sel.scrollIntoView({block:"nearest",inline:"center"});
 }
 
@@ -1031,8 +1030,7 @@ function reserverAvec(staff){
 }
 const PAGE_CONF="<h2 style=\"margin-top:18px\">Protection des données</h2>\n<div class=\"card\"><h3>Qui en est responsable</h3><p>Soizic Marlier (Soizic Coiffure &amp; Esthétique) pour la coiffure et Angélique (Beauty A) pour l'esthétique. Elles partagent l'agenda et le fichier clientèle du salon, avec l'aide d'un proche pour la technique.</p></div>\n<div class=\"card\"><h3>Quelles données et pourquoi</h3><ul class=\"spec\">\n<li>Réservation : nom, téléphone, prestation, date, précision éventuelle. Pour gérer votre rendez-vous.</li>\n<li>Liste d'attente : nom, téléphone, jours souhaités.</li>\n<li>Avis : note, commentaire et prénom affiché, publiés si vous les déposez.</li>\n<li>Fiche tenue au salon : historique, préférences et informations que vous lui confiez (e-mail, adresse, date de naissance, allergies).</li>\n<li>Encaissements : montant, date, mode de paiement, nom.</li></ul>\n<p class=\"small\">Ces traitements servent à fournir le service que vous demandez, et à respecter les obligations comptables. Aucune publicité, aucune revente. N'indiquez pas d'information médicale dans le champ libre.</p></div>\n<div class=\"card\"><h3>SMS</h3><p>Un SMS de confirmation, un rappel la veille (case décochable) et un SMS si le salon déplace votre rendez-vous.</p></div>\n<div class=\"card\"><h3>Qui les reçoit</h3><p>Le salon et ses prestataires techniques : Supabase (base de données, Allemagne), Brevo (envoi des SMS), GitHub (hébergement des pages), Google (police d'écriture : votre adresse IP lui est transmise à l'affichage). Certains sont des sociétés américaines.</p></div>\n<div class=\"card\"><h3>Combien de temps</h3><p>Au maximum 3 ans après votre dernier rendez-vous. Les pièces comptables sont gardées pendant la durée imposée par la loi.</p></div>\n<div class=\"card\"><h3>Vos droits</h3><p>Accès, rectification, effacement, opposition, limitation et portabilité : pour la coiffure, écrivez à soiziccoiffure.coworking@gmail.com ; pour l'esthétique, appelez le 07 67 35 68 96 ; ou demandez au salon. Vous pouvez aussi saisir la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, www.cnil.fr.</p></div>\n<div class=\"card\"><h3>Cookies</h3><p>Aucun cookie publicitaire ni outil de statistiques.</p></div>";
 function viewTeam(){
-  return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>
-   <div class="card row" style="flex-wrap:nowrap"><div style="font-size:34px;font-weight:700;font-family:'Cormorant Garamond',serif">${BOOKSY.note}</div><div>★★★★★<div class="small muted">${BOOKSY.nombre} avis sur Booksy · relevé du ${BOOKSY.releve} · <a href="${BOOKSY.url}" target="_blank" rel="noopener">voir sur Booksy</a></div></div></div>`+
+  return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>`+
   EQUIPE.map(m=>{const st=staffById(m.staff);
     return `<div class="card team ${themeOf(m.staff)}">
       <div class="row" style="flex-wrap:nowrap">
@@ -1075,11 +1073,11 @@ function reviewCard(r,pro){
       <button class="btn ghost sm" onclick="toggleHide('${r.id}')">${r.statut==="masque"?"Réafficher":"Masquer"}</button></div>`:""}
   </div>`;
 }
-function booksyCard(r){
-  return `<div class="card"><div class="spread"><b>${esc(r.prenom||"Cliente Booksy")}</b><span class="pill">Avis Booksy</span></div>
+function avisSalonCard(r){
+  return `<div class="card"><div class="spread"><b>${esc(r.prenom||"Cliente")}</b><span class="pill">Avis de cliente</span></div>
       ${r.prestation?`<div class="small muted">${esc(r.prestation)}</div>`:""}<p style="margin:8px 0 0">« ${esc(r.texte)} »</p></div>`;
 }
-const NOTICE_AVIS = `Avis vérifiés : seuls les clients ayant eu un rendez-vous réservé ici peuvent déposer un avis, une seule fois par rendez-vous. Les avis ne sont ni rémunérés ni modifiés par le salon, qui peut y répondre. Un avis peut être masqué s'il est injurieux ou sans rapport avec la prestation. Les avis « Booksy » proviennent de notre page Booksy, recopiés sans modification ; ils ne sont pas comptés dans la note de l'appli.`;
+const NOTICE_AVIS = `Avis vérifiés : seuls les clients ayant eu un rendez-vous réservé ici peuvent déposer un avis, une seule fois par rendez-vous. Les avis ne sont ni rémunérés ni modifiés par le salon, qui peut y répondre. Un avis peut être masqué s'il est injurieux ou sans rapport avec la prestation. Les autres avis de clientes ont été recueillis avant l'ouverture de la réservation en ligne et recopiés sans modification ; ils ne sont pas comptés dans la note de l'appli et ne sont pas liés à un rendez-vous réservé ici.`;
 function memberVideos(staff){
   const v=VIDEOS.filter(x=>x.staff===staff); if(!v.length) return "";
   return `<div class="small" style="font-weight:700;margin:12px 0 6px">En vidéo</div><div class="reels">${v.map(x=>`
@@ -1104,21 +1102,21 @@ const THEMES = [
   {label:"Détente", re:/d[ée]tente/i}
 ];
 function memberSynth(staff){
-  const app=visibles().filter(r=>r.staff===staff), bk=BOOKSY.avis.filter(r=>r.staff===staff);
+  const app=visibles().filter(r=>r.staff===staff), bk=AVIS_SALON.avis.filter(r=>r.staff===staff);
   const textes=[...app.map(r=>r.texte||""),...bk.map(r=>r.texte||"")].filter(Boolean);
   const n=app.length+bk.length; if(!n) return "";
   const reco=textes.filter(t=>/recommand/i.test(t)).length;
   const th=THEMES.map(t=>({label:t.label,n:textes.filter(x=>t.re.test(x)).length})).filter(t=>t.n>0).sort((a,b)=>b.n-a.n).slice(0,4);
   const mo=moyenne(app);
   return `<div class="synth">
-    <div class="spread"><b>Ce qu'en disent les clientes</b><span class="small">${mo?`${etoiles(mo)} ${fmtNote(mo)}`:`★★★★★ ${BOOKSY.note} (salon, Booksy)`}</span></div>
+    <div class="spread"><b>Ce qu'en disent les clientes</b><span class="small">${mo?`${etoiles(mo)} ${fmtNote(mo)}`:""}</span></div>
     <div class="small" style="margin:4px 0 8px">${n} avis${reco?` · ${reco} la recommandent expressément`:""}</div>
     <div class="chips">${th.map(t=>`<span class="chip">${esc(t.label)} <b>${t.n}</b></span>`).join("")}</div>
   </div>`;
 }
 function memberReviews(staff){
-  const app=visibles().filter(r=>r.staff===staff), bk=BOOKSY.avis.filter(r=>r.staff===staff);
-  const all=[...app.map(r=>reviewCard(r,false)),...bk.map(booksyCard)];
+  const app=visibles().filter(r=>r.staff===staff), bk=AVIS_SALON.avis.filter(r=>r.staff===staff);
+  const all=[...app.map(r=>reviewCard(r,false)),...bk.map(avisSalonCard)];
   if(!all.length) return "";
   S.teamOpen=S.teamOpen||{}; const open=S.teamOpen[staff]; const shown=open?all:all.slice(0,2);
   return `<div class="avis-zone">${memberSynth(staff)}<div class="small" style="font-weight:700;margin:12px 0 2px">Les avis (${all.length})</div>${shown.join("")}
@@ -1135,13 +1133,11 @@ function viewReviews(){
     h+=`<div class="seg" style="margin:10px 0">${[["all","Tous"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${f===id?"on":""}" onclick="S.avisF='${id}';render()">${esc(n)}</button>`).join("")}</div>`;
     h+=list.map(r=>reviewCard(r,false)).join("")||`<p class="muted center">Pas encore d'avis.</p>`;
   }else h+=`<p class="muted">Pas encore d'avis déposés ici. Après votre rendez-vous, retrouvez-le dans « Mon RDV » pour laisser le vôtre.</p>`;
-  const bk=BOOKSY.avis.filter(r=>f==="all"||r.staff===f);
-  h+=`<h3 style="margin-top:22px">Sur Booksy</h3>
-    <div class="card"><div class="row"><div style="font-size:34px;font-weight:700;font-family:'Cormorant Garamond',serif">${BOOKSY.note}</div><div>★★★★★<div class="small muted">${BOOKSY.nombre} avis sur Booksy · relevé du ${BOOKSY.releve}</div></div></div>
-    <a class="small" href="${BOOKSY.url}" target="_blank" rel="noopener">Voir tous les avis sur Booksy</a></div>`+
-    bk.map(r=>`<div class="card"><div class="spread"><b>${esc(r.prenom||"Cliente Booksy")}</b><span class="pill">Avis Booksy</span></div>
+  const bk=AVIS_SALON.avis.filter(r=>f==="all"||r.staff===f);
+  h+=`<h3 style="margin-top:22px">Autres avis de clientes</h3>`+
+    bk.map(r=>`<div class="card"><div class="spread"><b>${esc(r.prenom||"Cliente")}</b><span class="pill">Avis de cliente</span></div>
       <div class="small muted">${r.prestation?esc(r.prestation)+" · ":""}avec ${esc(staffById(r.staff).nom)}</div><p style="margin:8px 0 0">« ${esc(r.texte)} »</p></div>`).join("");
-  h+=`<p class="small muted" style="margin-top:14px">Avis vérifiés : seuls les clients ayant eu un rendez-vous réservé ici peuvent déposer un avis, une seule fois par rendez-vous. Les avis « Booksy » proviennent de notre page Booksy, recopiés sans modification ; ils ne sont pas comptés dans la note de l'appli. Les avis ne sont ni rémunérés ni modifiés par le salon, qui peut y répondre. Un avis peut être masqué s'il est injurieux ou sans rapport avec la prestation.</p>`;
+  h+=`<p class="small muted" style="margin-top:14px">Avis vérifiés : seuls les clients ayant eu un rendez-vous réservé ici peuvent déposer un avis, une seule fois par rendez-vous. Les autres avis de clientes ont été recueillis avant l'ouverture de la réservation en ligne et recopiés sans modification ; ils ne sont pas comptés dans la note de l'appli et ne sont pas liés à un rendez-vous réservé ici. Les avis ne sont ni rémunérés ni modifiés par le salon, qui peut y répondre. Un avis peut être masqué s'il est injurieux ou sans rapport avec la prestation.</p>`;
   return h;
 }
 function openReview(id){
@@ -1218,7 +1214,7 @@ async function doLookup(e){
 
 /* ---------- Espace pro ---------- */
 function lundiDe(ds){ const d=toDate(ds,720); const k=(d.getDay()+6)%7; d.setDate(d.getDate()-k); return ymd(d); }
-// ---- Vue Mois : calendrier du mois en haut, rendez-vous du jour choisi dessous (comme Booksy) ----
+// ---- Vue Mois : calendrier du mois en haut, rendez-vous du jour choisi dessous ----
 function viewProSemaine(){
   const P=S.pro, d=toDate(P.date,720), an=d.getFullYear(), mo=d.getMonth(), auj=ymd(new Date());
   const staffs=P.staff==="all"?ACTIFS:[staffById(P.staff)];
@@ -1718,7 +1714,7 @@ async function doCancel(id,pro){
   document.addEventListener("contextmenu",e=>{ if(D&&D.armed) e.preventDefault(); });
 })();
 
-/* ---------- Espace pro : liste des clients / clientes (déduite des RDV + table clients, import Booksy) ---------- */
+/* ---------- Espace pro : liste des clients / clientes (déduite des RDV + table clients) ---------- */
 let clientsDocs=[];
 const cKey=(tel,nom)=>tel?tel:"n:"+String(nom||"").trim().toLowerCase();
 const cSort=c=>{ const w=String(c.nom||"").trim().split(/\s+/); return cNorm((w.length>1?w.slice(1).join(" ")+" "+w[0]:w[0])||"~"); }; // tri par nom de famille (le prénom est le premier mot)
@@ -1849,7 +1845,7 @@ async function doMerge(kA,kB){
     closeModal(); render();
   }catch(err){ const e=$("#m_err"); if(e) e.textContent="Fusion impossible, réessayez."; }
 }
-/* ---- Import d'un fichier CSV (export Booksy ou autre) ---- */
+/* ---- Import d'un fichier CSV ---- */
 function parseCSV(txt){
   txt=txt.replace(/^﻿/,""); const first=txt.split(/\r?\n/)[0]||""; const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?";":",";
   const rows=[]; let row=[],cur="",q=false;
@@ -1875,7 +1871,7 @@ let importLignes=[];
 function openImport(){
   importLignes=[];
   modal(`<h2>Importer des clients / clientes</h2>
-   <p class="small muted">Fichier CSV (export Booksy ou autre) avec au moins un nom et un téléphone. Les clients / clientes déjà connu(e)s (même téléphone) sont ignoré(e)s.</p>
+   <p class="small muted">Fichier CSV avec au moins un nom et un téléphone. Les clients / clientes déjà connu(e)s (même téléphone) sont ignoré(e)s.</p>
    <input id="i_file" type="file" accept=".csv,text/csv,text/plain" onchange="lireImport(this)">
    <div id="i_prev" class="small" style="margin-top:10px"></div><div id="i_err" class="err"></div>
    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button><button class="btn accent" id="i_go" style="display:none" onclick="faireImport()">Importer</button></div>`);
