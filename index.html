@@ -301,6 +301,7 @@ a{color:var(--accent)}
   #app.entree>*:nth-child(4){animation-delay:.15s}
   #app.entree>*:nth-child(n+5){animation-delay:.2s}
 }
+.annonce{background:#fff8e1;border:1px solid #f0dca0;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -588,6 +589,33 @@ async function toutLire(base){
     tout.push(...r); dernier=r[r.length-1].id;
   }
 }
+let annonce=null, annonceAbsente=false;
+async function chargeAnnonce(){
+  if(annonceAbsente) return;
+  try{ const x=await SB.call("/rest/v1/annonce?select=id,data&id=eq.actuel"); annonce=x&&x[0]?rowDoc(x[0]):null; }
+  catch(e){ if(e.status===404) annonceAbsente=true; }
+}
+function annonceActive(){
+  const a=annonce; if(!a||!String(a.texte||"").trim()) return null;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(a.jusqu||"")&&ymd(new Date())>a.jusqu) return null;
+  return a;
+}
+const annonceHtml=()=>{ const a=annonceActive(); return a?`<div class="annonce">📣 ${esc(String(a.texte).slice(0,300))}</div>`:""; };
+function openAnnonce(){
+  const a=annonce||{};
+  modal(`<h2>Bandeau d'actualités</h2>
+   <p class="small muted">Affiché en haut du site pour toutes les clientes : congés, fermetures. Les nouveautés et offres sont plutôt à publier sur Instagram.</p>
+   <label>Texte (300 caractères maximum)</label><textarea id="an_t" maxlength="300" rows="3" style="width:100%">${esc(a.texte||"")}</textarea>
+   <label>Afficher jusqu'au (inclus, facultatif : il disparaît tout seul)</label><input id="an_j" type="date" value="${esc(a.jusqu||"")}">
+   <div id="an_err" class="err"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fermer</button>${annonceActive()?`<button class="btn ghost" onclick="saveAnnonce(true)">Retirer</button>`:""}<button class="btn accent" onclick="saveAnnonce()">Enregistrer</button></div>`);
+}
+async function saveAnnonce(retirer){
+  const texte=retirer?"":$("#an_t").value.trim().slice(0,300), jusqu=retirer?"":$("#an_j").value;
+  if(!retirer&&!texte){ $("#an_err").textContent="Écrivez un texte, ou utilisez Retirer."; return; }
+  try{ const doc={id:"actuel",texte,jusqu,majLe:new Date().toISOString()}; await SB.upsert("annonce",doc); annonce=doc; annonceAbsente=false; closeModal(); render(); }
+  catch(e){ $("#an_err").textContent=e.status===404?"Table « annonce » absente : exécutez supabase_10_annonce.sql.":"Enregistrement impossible, réessayez."; }
+}
 async function refreshAll(){
   try{
     if(SB.pro){
@@ -603,7 +631,7 @@ async function refreshAll(){
       const [r,a]=await Promise.all([SB.rpc("creneaux_pris"),SB.call("/rest/v1/avis?select=id,data&limit=2000")]);
       bookings=r.map(assainir).filter(Boolean); reviews=lignes(a); attente=[];
     }
-    idxDirty(); setStatus(""); window.donneesOk=true;
+    await chargeAnnonce(); idxDirty(); setStatus(""); window.donneesOk=true;
   }catch(e){
     if(SB.pro&&e.status===401){ SB.logout(); }
     setStatus("Connexion au serveur impossible pour l'instant. Nouvel essai en cours…");
@@ -611,7 +639,7 @@ async function refreshAll(){
 }
 async function pollData(){
   await refreshAll();
-  const sig=JSON.stringify([bookings,reviews,attente,SB.pro,recAcces,recettes.length,rAEncaisser().length,compta]);
+  const sig=JSON.stringify([annonce,bookings,reviews,attente,SB.pro,recAcces,recettes.length,rAEncaisser().length,compta]);
   const a=document.activeElement, saisie=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   if(sig!==lastSig && !document.querySelector(".modal-bg") && !saisie){ lastSig=sig; render(); }
 }
@@ -744,6 +772,7 @@ function render(){
   else html=viewPro();
   // conserver l'état des <details> ouverts
   const open=[...document.querySelectorAll("details[open]")].map(d=>d.dataset.k);
+  if(S.view!=="pro") html=annonceHtml()+html;
   app.innerHTML=html;
   let ctxStaff=null;
   if(S.view==="pro" && S.pro.staff!=="all") ctxStaff=S.pro.staff;
@@ -1445,7 +1474,7 @@ function viewPro(){ if(!SB.pro) return viewLogin();
   const ca=rdv.reduce((s,b)=>s+(b.prix||0),0);
   const minutes=rdv.reduce((s,b)=>s+b.duree,0);
   const shift=n=>{const x=new Date(d);x.setDate(x.getDate()+n);return ymd(x);};
-  let h=`<div class="spread small muted" style="margin:10px 0"><span>Connecté : ${esc(SB.tok.email||"")}</span><a href="#" onclick="doLogout();return false">Se déconnecter</a></div>
+  let h=`<div class="spread small muted" style="margin:10px 0"><span>Connecté : ${esc(SB.tok.email||"")}</span><span><a href="#" onclick="openAnnonce();return false">📣 Bandeau</a> · <a href="#" onclick="doLogout();return false">Se déconnecter</a></span></div>
    ${P.staff!=="all"&&staffById(P.staff)&&staffById(P.staff).logo?`<img class="ba-logo" src="${staffById(P.staff).logo}" alt="${esc(staffById(P.staff).nom)}" style="margin:0 auto 10px;height:60px">`:""}
    <div class="seg">${[["all","Tout le salon"],...ACTIFS.map(s=>[s.id,s.nom])].map(([id,n])=>`<button class="${P.staff===id?"on":""}" onclick="S.pro.staff='${id}';render()">${esc(n)}</button>`).join("")}</div>
    <div class="seg" style="margin-top:8px">${[["jour","Jour"],["semaine","Mois"],["clients","Clients"],...(recAcces?[["recettes","Recettes"]]:[])].map(([v,n])=>`<button class="${P.vue===v?"on":""}" onclick="S.pro.vue='${v}';render()">${n}</button>`).join("")}</div>`;
