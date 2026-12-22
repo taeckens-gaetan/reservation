@@ -391,7 +391,7 @@ const EQUIPE = [
   {staff:"soizic", nom:"Soizic", titre:"Coiffeuse · Barbier", marque:"Soizic Coiffure", logo:"logo-carre.png", instagram:"soizic_coiffure", facebookUrl:"", photo:"", bio:"",
    specialites:["Coupe femme, homme et enfant","Couleur, mèches et patines","Lissage brésilien","Chignons et coiffures de cérémonie","Barbe et rasage à la serviette chaude"]},
   {staff:"angelique", nom:"Angélique", titre:"Esthéticienne", marque:"Beauty A", logo:"logo-beauty-a.png", slogan:"Une parenthèse rien qu'à vous · Beauté, douceur & bienveillance", instagram:"beauty_a59560", facebook:"Beauty A", facebookUrl:"", tel:"07 67 35 68 96", photo:"", bio:"",
-   specialites:["Soins du visage","Soins du corps et modelage californien","Épilations","Maquillage"]},
+   specialites:["Soins du visage","Soins du corps et modelage californien","Madérothérapie","Épilations","Maquillage"]},
   {staff:"ongles", nom:"", titre:"Prothésiste ongulaire", marque:"", logo:"", instagram:"", photo:"", bio:"",
    specialites:["Pose de vernis semi-permanent","Gainage et renforcement","Extensions (capsules ou chablons)","Nail art"]},
   {staff:"coiffure2", nom:"", titre:"Coiffeur · Coiffeuse", marque:"", logo:"", instagram:"", photo:"", bio:"",
@@ -443,6 +443,9 @@ const RAW = [
  ["Esthétique · Soins","Modelage californien — 45 min",45,45,"angelique"],
  ["Esthétique · Soins","Modelage californien — 1 h",60,60,"angelique"],
  ["Esthétique · Soins","Maquillage",20,30,"angelique"],
+ ["Esthétique · Madérothérapie","Madérothérapie — ventre",50,30,"angelique"],
+ ["Esthétique · Madérothérapie","Madérothérapie — jambes",50,50,"angelique"],
+ ["Esthétique · Madérothérapie","Madérothérapie — ventre + jambes (2 zones)",100,90,"angelique"],
  ["Esthétique · Épilations","Sourcils",7,20,"angelique"],
  ["Esthétique · Épilations","Sourcils + teinture",17,30,"angelique"],
  ["Esthétique · Épilations","Menton",6,20,"angelique"],
@@ -529,6 +532,11 @@ const fmtLong = ds=>toDate(ds,720).toLocaleDateString("fr-FR",{weekday:"long",da
 const normTel = t=>String(t||"").replace(/\D/g,"").replace(/^33/,"0");
 const staffById = id=>STAFF.find(s=>s.id===id);
 const svcById = id=>SERVICES.find(s=>s.id===id);
+// Tarifs découverte : valables pour un RDV daté au plus tard de « jusqu »
+const PROMO={jusqu:"2027-03-31",prix:{"Madérothérapie — ventre":40,"Madérothérapie — jambes":40,"Madérothérapie — ventre + jambes (2 zones)":70}};
+const promoLe=(s,date)=>s&&PROMO.prix[s.n]&&(date||ymd(new Date()))<=PROMO.jusqu?PROMO.prix[s.n]:0;
+const prixLe=(s,date)=>promoLe(s,date)||s.p;
+const prixHtml=s=>promoLe(s)?`<s class="muted small">${eur(s.p)}</s> ${eur(promoLe(s))}<br><span class="muted small">RDV jusqu'au 31/03</span>`:eur(s.p);
 const newId = ()=>"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const newCode = ()=>{const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c;};
 
@@ -744,7 +752,7 @@ const S = {
 };
 function totalOf(){
   if(!S.svc) return {p:0,d:0};
-  const s=svcById(S.svc); let p=s.p,d=s.d;
+  const s=svcById(S.svc); let p=prixLe(s,S.date),d=s.d;
   S.opts.forEach(id=>{const o=OPTIONS.find(x=>x.id===id);p+=o.p;d+=o.d;});
   const cp = S.combo ? svcById(S.combo).p : 0;
   return {p,d,cp,tot:p+cp};
@@ -847,7 +855,7 @@ function serviceList(onclick){
     if(!items.length) return "";
     return `<details class="group ${themeOf(items[0].s)}" data-k="${esc(g)}" ${S.q?"open":""}><summary><span>${esc(g)}</span><span class="cnt">${items.length} ›</span></summary>
       ${items.map(s=>`<div class="svc"><div><div class="n">${esc(s.n)}</div><div class="m">${dur(s.d)} · ${esc(staffById(s.s).nom)}</div>${prochainHtml(s)}</div>
-        <div class="row"><span class="p">${s.from?"dès ":""}${eur(s.p)}</span>${onclick?`<button class="btn sm" onclick="pickSvc('${s.id}')">Choisir</button>`:""}</div></div>`).join("")}
+        <div class="row"><span class="p" style="text-align:right">${s.from?"dès ":""}${prixHtml(s)}</span>${onclick?`<button class="btn sm" onclick="pickSvc('${s.id}')">Choisir</button>`:""}</div></div>`).join("")}
     </details>`;
   }).join("");
 }
@@ -903,7 +911,7 @@ function viewBook(){
   h+=`<button class="back" onclick="S.step=2;S.err='';render();window.scrollTo(0,0)">‹ Retour au choix du créneau</button>
    <div class="steplabel">Étape 3 sur 3</div><h2>Vos coordonnées</h2>
    <div class="recap">
-     <div class="l"><span>${esc(s.n)}</span><span>${eur(s.p)}</span></div>
+     <div class="l"><span>${esc(s.n)}</span><span>${eur(prixLe(s,S.date))}</span></div>
      ${[...S.opts].map(id=>{const o=OPTIONS.find(x=>x.id===id);return `<div class="l small"><span>+ ${esc(o.n)}</span><span>${eur(o.p)}</span></div>`;}).join("")}
      <div class="l small muted"><span>${fmtLong(S.date)} à ${hm(S.time)} · ${dur(t.d)}</span><span>${esc(staffById(s.s).nom)}</span></div>
      ${S.combo?(()=>{const c=svcById(S.combo),r=regleCombo(s);return `<div class="l" style="margin-top:6px"><span>${esc(c.n)} <span class="small muted">· Angélique, à ${hm(S.time+decal(r,c))}</span></span><span>${eur(c.p)}</span></div>`;})():""}
@@ -1113,7 +1121,7 @@ function reserverAvec(staff){
   S.staffF=staff; S.step=1; S.done=null; go('reserver');
   setTimeout(()=>{const e=document.querySelector(".univers"); if(e){ e.style.scrollMarginTop="64px"; e.scrollIntoView({block:"start"}); }},80);
 }
-const PAGE_CONF="<h2 style=\"margin-top:18px\">Protection des données</h2>\n<div class=\"card\"><h3>Qui en est responsable</h3><p>Soizic Marlier (Soizic Coiffure &amp; Esthétique) pour la coiffure et Angélique (Beauty A) pour l'esthétique. Elles partagent l'agenda et le fichier clientèle du salon, avec l'aide d'un proche pour la technique.</p></div>\n<div class=\"card\"><h3>Quelles données et pourquoi</h3><ul class=\"spec\">\n<li>Réservation : nom, téléphone, prestation, date, précision éventuelle. Pour gérer votre rendez-vous.</li>\n<li>Liste d'attente : nom, téléphone, jours souhaités.</li>\n<li>Avis : note, commentaire et prénom affiché, publiés si vous les déposez.</li>\n<li>Fiche tenue au salon : historique, préférences et informations que vous lui confiez (e-mail, adresse, date de naissance, allergies).</li>\n<li>Encaissements : montant, date, mode de paiement, nom.</li></ul>\n<p class=\"small\">Ces traitements servent à fournir le service que vous demandez, et à respecter les obligations comptables. Aucune publicité, aucune revente. N'indiquez pas d'information médicale dans le champ libre.</p></div>\n<div class=\"card\"><h3>SMS</h3><p>Un SMS de confirmation, un rappel la veille (case décochable) et un SMS si le salon déplace votre rendez-vous.</p></div>\n<div class=\"card\"><h3>Qui les reçoit</h3><p>Le salon et ses prestataires techniques : Supabase (base de données, Allemagne), Brevo (envoi des SMS), GitHub (hébergement des pages), Google (police d'écriture : votre adresse IP lui est transmise à l'affichage). Certains sont des sociétés américaines.</p></div>\n<div class=\"card\"><h3>Combien de temps</h3><p>Au maximum 3 ans après votre dernier rendez-vous. Les pièces comptables sont gardées pendant la durée imposée par la loi.</p></div>\n<div class=\"card\"><h3>Vos droits</h3><p>Accès, rectification, effacement, opposition, limitation et portabilité : pour la coiffure, écrivez à soiziccoiffure.coworking@gmail.com ; pour l'esthétique, appelez le 07 67 35 68 96 ; ou demandez au salon. Vous pouvez aussi saisir la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, www.cnil.fr.</p></div>\n<div class=\"card\"><h3>Cookies</h3><p>Aucun cookie publicitaire ni outil de statistiques.</p></div>";
+const PAGE_CONF="<h2 style=\"margin-top:18px\">Protection des données</h2>\n<div class=\"card\"><h3>Qui en est responsable</h3><p>Soizic Marlier (Soizic Coiffure &amp; Esthétique) pour la coiffure et Angélique (Beauty A) pour l'esthétique. Elles partagent l'agenda et le fichier clientèle du salon, avec l'aide d'un proche pour la technique.</p></div>\n<div class=\"card\"><h3>Quelles données et pourquoi</h3><ul class=\"spec\">\n<li>Réservation : nom, téléphone, prestation, date, précision éventuelle. Pour gérer votre rendez-vous.</li>\n<li>Liste d'attente : nom, téléphone, jours souhaités.</li>\n<li>Avis : note, commentaire et prénom affiché, publiés si vous les déposez.</li>\n<li>Fiche tenue au salon : historique, préférences et informations que vous lui confiez (e-mail, adresse, date de naissance, allergies).</li>\n<li>Encaissements : montant, date, mode de paiement, nom.</li></ul>\n<p class=\"small\">Ces traitements servent à fournir le service que vous demandez, et à respecter les obligations comptables. Aucune publicité, aucune revente. N'indiquez pas d'information médicale dans le champ libre.</p></div>\n<div class=\"card\"><h3>SMS</h3><p>Un SMS de confirmation, un rappel la veille (case décochable) et un SMS si le salon déplace votre rendez-vous.</p></div>\n<div class=\"card\"><h3>Qui les reçoit</h3><p>Le salon et ses prestataires techniques : Supabase (base de données, Allemagne), Brevo (envoi des SMS), GitHub (hébergement des pages), Google (police d'écriture : votre adresse IP lui est transmise à l'affichage). Certains sont des sociétés américaines.</p></div>\n<div class=\"card\"><h3>Combien de temps</h3><p>Au maximum 3 ans après votre dernier rendez-vous. Les pièces comptables sont gardées pendant la durée imposée par la loi.</p></div>\n<div class=\"card\"><h3>Vos droits</h3><p>Accès, rectification, effacement, opposition, limitation et portabilité : pour la coiffure, écrivez à soiziccoiffure.coworking@gmail.com ; pour l'esthétique, écrivez à angelique59170@gmail.com ; ou demandez au salon. Vous pouvez aussi saisir la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, www.cnil.fr.</p></div>\n<div class=\"card\"><h3>Cookies</h3><p>Aucun cookie publicitaire ni outil de statistiques.</p></div>";
 function viewTeam(){
   return `<h2 style="margin-top:18px">L'équipe</h2><p class="small muted">Un salon à taille humaine, des prestations sur rendez-vous.</p>${gallery()}`+
   EQUIPE.map(m=>{const st=staffById(m.staff);
@@ -1653,7 +1661,7 @@ async function saveAdd(e,kind){
   let b={id:newId(),staff,date,debut,duree,statut:"confirme",creeLe:new Date().toISOString(),note:($("#a_note").value||"").trim()};
   if(kind==="rdv"){
     const s=svcById($("#a_svc").value);
-    Object.assign(b,{code:newCode(),svc:s.id,prestation:s.n,groupe:s.g,options:[],prix:s.p,client:{nom:$("#a_nom").value.trim(),tel:normTel($("#a_tel").value),email:""},source:"manuel",rappel:false});
+    Object.assign(b,{code:newCode(),svc:s.id,prestation:s.n,groupe:s.g,options:[],prix:prixLe(s,b.date),client:{nom:$("#a_nom").value.trim(),tel:normTel($("#a_tel").value),email:""},source:"manuel",rappel:false});
     if(pose) b.pose=pose; if(s.court) b.court=true;
   }else Object.assign(b,{source:"blocage",prestation:"Blocage",prix:0,client:{nom:"",tel:"",email:""},options:[]});
   try{ await saveBooking(b);
@@ -1699,7 +1707,7 @@ function eFillSvc(id){
 function eSyncSvc(id){
   const b=docOf(id); if(!b) return; const v=$("#e_svc").value, s=v?svcById(v):null, d=s?s.d:b.duree, dsel=$("#e_dur");
   if(![...dsel.options].some(o=>+o.value===d)) dsel.insertAdjacentHTML("afterbegin",`<option value="${d}">${dur(d)}</option>`);
-  dsel.value=d; $("#e_prix").value=String(s?s.p:b.prix||0).replace(".",",");
+  dsel.value=d; $("#e_prix").value=String(s?prixLe(s,($("#e_date")||{}).value||b.date):b.prix||0).replace(".",",");
 }
 async function saveEdit(e,id){
   e.preventDefault(); const b=docOf(id); if(!b) return; const blk=b.source==="blocage";
