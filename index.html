@@ -2203,7 +2203,7 @@ function viewRecettes(){
    <div class="spread" style="margin:14px 0 4px"><button class="btn sm ghost" onclick="rMois(-1)">‹</button><h3 style="margin:0;text-transform:capitalize">${titre}</h3><button class="btn sm ghost" onclick="rMois(1)">›</button></div>
    ${modes.length?`<div class="small muted center">${modes.map(([n,v])=>n+" : "+rEur(v)).join(" · ")}</div>`:""}
    ${L.length?L.map(r=>`<div class="small" style="padding:7px 0;border-top:1px solid #eee"><div class="spread"><span><b>n° ${r.id}</b> · ${rJour(r.date)} · ${esc(r.client||"—")}</span><b>${rEur(Number(r.montant))}</b></div><div class="spread muted"><span>${esc(r.prestation)} · ${rLib(R_MODES,r.mode)}${r.nature!=="service"?" · "+rLib(R_NATURES,r.nature):""}</span><a href="#" onclick="askEffacer(${r.id});return false">Effacer</a></div></div>`).join(""):`<p class="small muted">Aucune recette ce mois-ci.</p>`}
-   <div class="row" style="margin:14px 0;justify-content:center"><button class="btn ghost sm" onclick="exportRecettes('${P.rmois}')">Export Excel du mois</button><button class="btn ghost sm" onclick="exportRecettes('${an}')">Export Excel ${an}</button></div>
+   <div class="row" style="margin:14px 0;justify-content:center"><button class="btn ghost sm" onclick="exportDecla('${P.rmois}')">Déclaration des ventes (trimestre)</button><button class="btn ghost sm" onclick="exportRecettes('${P.rmois}')">Export Excel du mois</button><button class="btn ghost sm" onclick="exportRecettes('${an}')">Export Excel ${an}</button></div>
    ${rBlocSauve()}`;
 }
 function rCsv(periode){
@@ -2213,6 +2213,29 @@ function rCsv(periode){
   return "﻿"+[["N°","Date d'encaissement","Client","Prestation ou produit","Nature","Mode de paiement","Montant (€)","Saisi le"].map(q).join(";"),
     ...L.map(r=>[r.id,q(rJour(r.date)),q(r.client),q(r.prestation),q(rLib(R_NATURES,r.nature)),q(rLib(R_MODES,r.mode)),nb(r.montant),q(new Date(r.saisi_le).toLocaleString("fr-FR"))].join(";")),
     ["","",'""',q("TOTAL"),'""','""',nb(rSomme(L)),'""'].join(";")].join("\r\n");
+}
+/* déclaration des ventes aux particuliers totaux par jour et par catégorie, sur le trimestre civil */
+function rTrimestre(mois){
+  const [a,m]=mois.split("-").map(Number), d=m-((m-1)%3);
+  return [0,1,2].map(i=>a+"-"+pad(d+i));
+}
+function rCsvDecla(mois){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"', nb=n=>n.toFixed(2).replace(".",",");
+  const M=rTrimestre(mois), A=rAnnulees(), J={}, T={};
+  recettes.filter(r=>M.includes(r.date.slice(0,7))&&!r.annule_id&&!A.has(r.id)).forEach(r=>{
+    const cat=r.nature==="produit"?"Vente de biens":"Prestation de services", k=r.date+"|"+cat;
+    J[k]=J[k]||{date:r.date,cat,n:0,c:0}; J[k].n++; J[k].c+=Math.round(Number(r.montant)*100);
+    T[cat]=T[cat]||{n:0,c:0}; T[cat].n++; T[cat].c+=Math.round(Number(r.montant)*100);
+  });
+  const tot=Object.values(T).reduce((s,x)=>({n:s.n+x.n,c:s.c+x.c}),{n:0,c:0});
+  return "\ufeff"+[["Date","Catégorie","Nombre d'encaissements","Montant encaissé (€)","TVA"].map(q).join(";"),
+    ...Object.keys(J).sort().map(k=>{ const x=J[k]; return [q(rJour(x.date)),q(x.cat),x.n,nb(x.c/100),q("Non applicable, art. 293 B du CGI")].join(";"); }),
+    ...Object.keys(T).sort().map(c=>[q("TOTAL"),q(c),T[c].n,nb(T[c].c/100),'""'].join(";")),
+    [q("TOTAL"),q("Toutes catégories"),tot.n,nb(tot.c/100),'""'].join(";")].join("\r\n");
+}
+function exportDecla(mois){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rCsvDecla(mois)],{type:"text/csv;charset=utf-8"}));
+  a.download="Declaration_ventes_Soizic_"+mois.slice(0,4)+"_T"+Math.ceil(Number(mois.slice(5))/3)+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 function exportRecettes(periode){
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rCsv(periode)],{type:"text/csv;charset=utf-8"}));
