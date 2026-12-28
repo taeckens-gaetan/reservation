@@ -1908,12 +1908,14 @@ function rdvPour(k){
   const c=clientByKey(k); if(!c) return;
   openAdd("rdv",{date:S.pro.date}); const n=$("#a_nom"), t=$("#a_tel"); if(n) n.value=c.nom; if(t) t.value=c.tel;
 }
+// la fiche garde un seul nom complet « Prénom Nom » : le premier mot est le prénom
+const cSepare=n=>{ const w=String(n||"").trim().split(/\s+/); return w.length>1?[w[0],w.slice(1).join(" ")]:["",w[0]]; };
 function editClient(k){
   const c=k===null?{nom:"",tel:"",email:"",note:"",rdv:[]}:clientByKey(k); if(!c) return;
   const kk=k===null?"":esc(c.key).replace(/'/g,"&#39;");
   modal(`<h2>${k===null?"Nouveau client / nouvelle cliente":"Modifier le client / la cliente"}</h2>
    <form onsubmit="saveClient(event,'${kk}')">
-    <label>Nom *</label><input id="k_nom" value="${esc(c.nom)}" required>
+    <div class="grid2"><div><label>Prénom</label><input id="k_pre" value="${esc(cSepare(c.nom)[0])}"></div><div><label>Nom *</label><input id="k_nom" value="${esc(cSepare(c.nom)[1])}" required></div></div>
     <label>Téléphone</label><input id="k_tel" type="tel" value="${esc(c.tel)}">
     <label>2e téléphone</label><input id="k_tel2" type="tel" value="${esc(c.tel2||"")}">
     <label>E-mail</label><input id="k_email" type="email" value="${esc(c.email)}">
@@ -1939,7 +1941,7 @@ async function saveDocClient(docId,d){
 }
 async function saveClient(e,k){
   e.preventDefault(); const old=k?clientByKey(k):null;
-  const nom=$("#k_nom").value.trim(), tel=normTel($("#k_tel").value), email=$("#k_email").value.trim(), note=$("#k_note").value.trim();
+  const nom=[$("#k_pre").value.trim(),$("#k_nom").value.trim()].filter(Boolean).join(" "), tel=normTel($("#k_tel").value), email=$("#k_email").value.trim(), note=$("#k_note").value.trim();
   let tel2=normTel($("#k_tel2").value); if(tel2===tel) tel2="";
   const plus={tel2,allergies:$("#k_all").value.trim(),tags:$("#k_tags").value.trim(),naissance:$("#k_nai").value,adresse:$("#k_adr").value.trim()};
   const clash=listeClients().find(x=>(!old||x.key!==old.key)&&(x.key===cKey(tel,nom)||[tel,tel2].some(n=>n&&(x.tel===n||x.tel2===n))));
